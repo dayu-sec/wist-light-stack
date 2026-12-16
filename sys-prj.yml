@@ -1,0 +1,43 @@
+test_envs:
+  dep_root: ''
+  deps: []
+
+# 栈根密钥文件（gops >= 2.9）：gops run start/install/diagnose 从这里取 compose 里的 ${SEC_…}。
+# localize 不读它（首次部署时文件由 init-stack.sh 生成）。
+secrets:
+  file: .wist/sec-value.yml
+  format: yaml
+  mode: "0640"
+  expose:
+    run:
+      - SEC_WIST_LIGHT_PG_PASSWORD
+    localize: []
+
+# `gops sys package` 打包时排除的路径（相对系统根）。不变式 pkg_exclude ⊆ protect。
+pkg_exclude:
+  - .wist
+  - .env
+  - values
+  - sys/merged_vars.yml
+  - configs
+  - identity
+  - data
+
+# 现场态：升级/重建时不覆盖、也不删（gops prj upgrade 的代码快照也按这几条排除）。
+protect:
+  - .env
+  - configs
+  - .wist
+  - sys/merged_vars.yml
+  - values
+  - data
+
+# 对外契约：不可重建的现场事实（自动纳入保护与备份，不重复写入 backup）。
+contract:
+  - identity
+
+# 备份选取：丢了要人工重来 / 换锚的东西。
+backup:
+  - configs
+  - .wist
+  - data

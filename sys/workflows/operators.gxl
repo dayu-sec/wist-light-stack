@@ -1,0 +1,33 @@
+// wist-light-stack 的运维流程（本地定义，不引外部 ops-gxl 模块）。
+//
+// 由 `_gal/work.gxl` 的 `mod main : operators` 纳入，gops 以 `gx run <flow>` 调用。
+// 约定：GXL 行注释是 //（# 是注解语法 #[...]，不是注释）。
+mod operators {
+
+  // `gops sys localize` 写完栈根 `.env` 之后执行 `gx run localize`。
+  //
+  // 顺序即语义：
+  //   ① 备料渲染值（脚本写 JSON，不在 GXL 里 printf：dash 不认反斜杠转义）；
+  //   ② 渲染 ctrl 配置与 web 站点配置；
+  //   ③ 运行态备料（目录 / 密钥文件，幂等）；
+  //   ④ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
+  flow localize {
+    gx.cmd ( "./sys/scripts/init-light-config.sh" );
+
+    gx.tpl (
+      tpl  : "./sys/configs/ctrl/wist-light-ctrl.toml.tpl",
+      dst  : "./configs/ctrl/wist-light-ctrl.toml",
+      file : "./configs/ctrl/wist-light-ctrl.value.json"
+    );
+
+    gx.tpl (
+      tpl  : "./sys/configs/web/nginx.conf.tpl",
+      dst  : "./configs/web/nginx.conf",
+      data : "{}"
+    );
+
+    gx.cmd ( "./sys/scripts/init-stack.sh" );
+
+    gx.cmd ( "gops sys perms --help >/dev/null 2>&1 || { echo '错误：本栈需要 gops >= 2.7（gops sys perms）'; exit 1; }; gops sys perms --apply" );
+  }
+}

@@ -1,0 +1,36 @@
+# wist-light-stack
+
+`wist-light` 套件的部署栈（`gops` / docker-compose）。
+
+需求与设计见 `dayu-sec/wist-design` → `doc/design/center/exposure-reachability-lighthouse.md`。
+
+## 组成
+
+| 服务 | 说明 | 端口（宿主） |
+|---|---|---|
+| `wist-light-ctrl` | 控制面（Rust/axum）：center/agent API、任务与探测 | `${API_BIND_IP}:${API_HOST_PORT}` → 19500 |
+| `web` | `wist-light-web` 运维控制台（nginx 静态 + 同源反代 `/api`、`/healthz`） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 80 |
+| `pg` | 账本（PG） | 仅 compose 网络 |
+
+骨架阶段：`ctrl` 提供 `/livez`、`/healthz`；多租户 CA 信任锚、center 服务身份、TLS 入口拆分等在后续迭代落地。
+
+## 部署
+
+```bash
+gops sys localize          # 生成 .env + 渲染 configs/（需要 gx）
+gops run start             # docker compose up
+```
+
+## 门禁
+
+```bash
+./dev/lint.sh
+bash dev/tests/env-example-drift.test.sh
+docker compose --env-file .env.example -f sys/docker-compose.yml --project-directory . config >/dev/null
+gops sys localize
+```
+
+## 发布
+
+镜像只来自 CI（`wist-light-ctrl` / `wist-light-web` 各自推 `v*.*.*` tag，流水线推 ghcr.io/dayu-sec）；
+本栈只发部署包（`git archive`，不含现场态）。升级前见 `sys-prj.yml` 的 `protect` / `contract` / `backup` 声明。
