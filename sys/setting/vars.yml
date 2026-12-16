@@ -32,6 +32,15 @@ system:
   - name: WEB_DOMAIN
     value: localhost
 
+  # 身份登记：center 服务证书 URI SAN 服务名、其限定租户与 scope。
+  # 仅在 identity/light/ 备齐 mTLS 材料时渲染进配置。
+  - name: LIGHT_CENTER_SERVICE
+    value: wist-center
+  - name: LIGHT_TENANT_ID
+    value: tenant-dev
+  - name: LIGHT_CENTER_SCOPES
+    value: probe:write
+
   # 灯塔 vantage 身份（多 vantage 时每个实例唯一）。
   - name: VANTAGE_ID
     value: vantage-dev-1

@@ -29,7 +29,7 @@ server {
     }
 
     location = /healthz {
-        set $light_ctrl_health wist-light-ctrl:19500;
+        set $light_ctrl_health wist-light-ctrl:19501;
         proxy_pass http://$light_ctrl_health;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

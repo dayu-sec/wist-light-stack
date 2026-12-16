@@ -33,6 +33,7 @@ align_ro_perms() {
 mkdir -p \
   "${STACK_ROOT}/configs/ctrl" \
   "${STACK_ROOT}/configs/web" \
+  "${STACK_ROOT}/identity/light" \
   "${STACK_ROOT}/.wist" \
   "${STACK_ROOT}/data/ctrl"
 chmod 0777 "${STACK_ROOT}/data/ctrl"

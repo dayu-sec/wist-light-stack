@@ -19,6 +19,12 @@ system:
   value: 19543
 - name: WEB_DOMAIN
   value: localhost
+- name: LIGHT_CENTER_SERVICE
+  value: wist-center
+- name: LIGHT_TENANT_ID
+  value: tenant-dev
+- name: LIGHT_CENTER_SCOPES
+  value: probe:write
 - name: VANTAGE_ID
   value: vantage-dev-1
 - name: PUBLIC_BASE_URL

@@ -12,7 +12,7 @@
 | `web` | `wist-light-web` 运维控制台（nginx 静态 + 同源反代 `/api`、`/healthz`） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 80 |
 | `pg` | 账本（PG） | 仅 compose 网络 |
 
-骨架阶段：`ctrl` 提供 `/livez`、`/healthz`；多租户 CA 信任锚、center 服务身份、TLS 入口拆分等在后续迭代落地。
+`ctrl` 支持多租户 mTLS（`identity/light/` 备齐服务器证书 / center CA / 租户 agent CA 后渲染 `[identity]`），任务与结果落 PG；明文探活（`/livez`、`/healthz`）走容器内 19501，供 compose healthcheck 与 web 反代使用。
 
 ## 部署
 
