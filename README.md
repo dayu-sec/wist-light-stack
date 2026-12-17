@@ -21,6 +21,10 @@ gops sys localize          # 生成 .env + 渲染 configs/（需要 gx）
 gops run start             # docker compose up
 ```
 
+本地联调（**仅开发**，自签证书、不用于生产）：`./dev/gen-dev-identity.sh` 会在 `identity/light/`
+生成服务器证书、center CA/客户端证书、租户 agent CA/客户端证书（`LIGHT_TENANT_ID=tenant-dev` 等），
+之后 `gx run localize` 会渲染 `[identity]`。
+
 ## 门禁
 
 ```bash
