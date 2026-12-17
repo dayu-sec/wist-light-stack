@@ -46,7 +46,7 @@ services:
       - "${API_BIND_IP}:${API_HOST_PORT}:19500"
     volumes:
       - ./configs/ctrl:/etc/wist-light:ro
-      - ./identity/light:/etc/wist-light/identity:ro
+      - ./identity/light:/etc/wist-light-identity:ro
       - ./.wist:/sec:ro
     healthcheck:
       test: ["CMD", "/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:19501/livez"]

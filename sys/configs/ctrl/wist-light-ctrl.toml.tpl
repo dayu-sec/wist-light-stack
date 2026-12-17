@@ -41,10 +41,11 @@ retention_after_expiry_secs = 300
 #   server.crt.pem / server.key.pem      本服务服务器证书与私钥
 #   center-ca.pem                        CA-I：center 服务客户端证书信任锚
 #   tenant-agent-ca.pem                  该租户 agent CA 信任锚
+# 挂到独立路径 /etc/wist-light-identity（不能嵌在只读的 /etc/wist-light 下）。
 [identity]
-server_cert_path = "/etc/wist-light/identity/server.crt.pem"
-server_key_path = "/etc/wist-light/identity/server.key.pem"
-center_ca_path = "/etc/wist-light/identity/center-ca.pem"
+server_cert_path = "/etc/wist-light-identity/server.crt.pem"
+server_key_path = "/etc/wist-light-identity/server.key.pem"
+center_ca_path = "/etc/wist-light-identity/center-ca.pem"
 
 [[identity.centers]]
 service = "{{center_service}}"
@@ -53,5 +54,5 @@ scopes = ["{{center_scopes}}"]
 
 [[identity.tenant_agent_cas]]
 tenant_id = "{{tenant_id}}"
-ca_path = "/etc/wist-light/identity/tenant-agent-ca.pem"
+ca_path = "/etc/wist-light-identity/tenant-agent-ca.pem"
 {{/if}}
