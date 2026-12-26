@@ -75,3 +75,6 @@ ensure_secret() {
 if ensure_secret SEC_WIST_LIGHT_PG_PASSWORD; then
   note "已生成账本口令 SEC_WIST_LIGHT_PG_PASSWORD（写入 .wist/sec-value.yml）"
 fi
+if ensure_secret admin_token; then
+  note "已生成管理令牌 SEC_ADMIN_TOKEN（写入 .wist/sec-value.yml；探测记录只读 API 鉴权用）"
+fi

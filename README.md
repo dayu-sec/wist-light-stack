@@ -8,11 +8,21 @@
 
 | 服务 | 说明 | 端口（宿主） |
 |---|---|---|
-| `wist-light-ctrl` | 控制面（Rust/axum）：center/agent API、任务与探测 | `${API_BIND_IP}:${API_HOST_PORT}` → 19500 |
-| `web` | `wist-light-web` 运维控制台（nginx 静态 + 同源反代 `/api`、`/healthz`） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 80 |
+| `wist-light-ctrl` | 控制面（Rust/axum）：向中心拉取测试许可、agent `claim`、任务与探测 | `${API_BIND_IP}:${API_HOST_PORT}` → 19500 |
+| `web` | 运维控制台：`wist-gateway-web` 的灯塔独立模式（只开灯塔菜单，关闭 agentd / 节点页面；同源反代 `/api/v1/admin/light/*` 到 ctrl 19501） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 80 |
 | `pg` | 账本（PG） | 仅 compose 网络 |
 
-`ctrl` 支持多租户 mTLS（`identity/light/` 备齐服务器证书 / center CA / 租户 agent CA 后渲染 `[identity]`），任务与结果落 PG；明文探活（`/livez`、`/healthz`）走容器内 19501，供 compose healthcheck 与 web 反代使用。
+`ctrl` 支持多租户 mTLS：推荐 **A 方案（中心 CA 根）** —— `identity/light/` 放中心 CA-G 根证书 `gateway-client-ca.pem`，客户端出示 `agent leaf → 网关 agent CA（中心 CA-G 签发）→ CA-G 根` 链，灯塔从中间 CA 的 `wist://gateway/<id>` 读出网关并与许可 `gateway_id` 核对（不再看证书里固定的 `tenant-default`）。
+旧租户 CA 模式（`tenant-agent-ca.pem` + `LIGHT_TENANT_ID`）保留兼容。
+
+任务与结果落 PG；明文探活（`/livez`、`/healthz`）与只读探测记录 API（`/api/v1/admin/light/probe-records`）走容器内 19501（不对外发布）。控制台使用 `wist-gateway-web`（镜像 `wist-gateway-web:v*`），通过 `/console-config.js` 注入 `{ sections: ["lighthouse"] }` 隐藏 agentd / 节点菜单；不再部署独立的 `wist-light-web`。
+
+只读探测记录需要管理令牌（`Authorization: Bearer`）：配置 `[server].admin_token = "${SEC_ADMIN_TOKEN}"`，密钥由 `sys/scripts/init-stack.sh` 在 `.wist/sec-value.yml` 的 `admin_token` / `SEC_ADMIN_TOKEN` 幂等生成；未配置时接口关闭（fail-closed）。
+
+灯塔只在**出站方向**联系中心：启动时（`register_on_start`）向中心登记本灯塔节点，随后按 `poll_interval_seconds`
+拉取发给自己的测试许可（`[center]` 段）。拉许可复用网关节点 mTLS 身份（`identity/light/credential.json`，或
+`center-client.crt/key.pem` ＋ 可选的中心信任锚 `control-center.pem`）。中心不会主动连灯塔；agent 由调查命令
+拿到灯塔地址与取件号后再向灯塔 `claim`。
 
 ## 部署
 
@@ -22,8 +32,13 @@ gops run start             # docker compose up
 ```
 
 本地联调（**仅开发**，自签证书、不用于生产）：`./dev/gen-dev-identity.sh` 会在 `identity/light/`
-生成服务器证书、center CA/客户端证书、租户 agent CA/客户端证书（`LIGHT_TENANT_ID=tenant-dev` 等），
-之后 `gx run localize` 会渲染 `[identity]`。
+生成服务器 CA/服务器证书、租户 agent CA/客户端证书（`LIGHT_TENANT_ID=tenant-dev` 等），
+之后 `gx run localize` 会渲染 `[identity]`。向中心拉许可所需的网关节点身份（`credential.json` 或
+`center-client.crt/key.pem`）不由该脚本生成 —— 由网关节点注册（gwlinkd enrollment）提供。
+
+生产共享灯塔（A 方案）：把中心主机 `identity/center/gateway-client-ca.pem`（CA-G 根证书公钥）
+复制到本栈 `identity/light/gateway-client-ca.pem`；`init-light-config.sh` 检测到它会自动渲染
+`gateway_agent_ca_root_path`（此时 `LIGHT_TENANT_ID` 不再参与 agent 身份判定）。
 
 ## 门禁
 
@@ -36,5 +51,5 @@ gops sys localize
 
 ## 发布
 
-镜像只来自 CI（`wist-light-ctrl` / `wist-light-web` 各自推 `v*.*.*` tag，流水线推 ghcr.io/dayu-sec）；
+镜像只来自 CI（`wist-light-ctrl` 推 `v*.*.*` tag，流水线推 ghcr.io/dayu-sec）；
 本栈只发部署包（`git archive`，不含现场态）。升级前见 `sys-prj.yml` 的 `protect` / `contract` / `backup` 声明。

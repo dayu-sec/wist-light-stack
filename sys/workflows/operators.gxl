@@ -8,7 +8,7 @@ mod operators {
   //
   // 顺序即语义：
   //   ① 备料渲染值（脚本写 JSON，不在 GXL 里 printf：dash 不认反斜杠转义）；
-  //   ② 渲染 ctrl 配置与 web 站点配置；
+  //   ② 渲染 ctrl 配置与 web 站点配置（gateway-web 灯塔独立模式；只开灯塔菜单）；
   //   ③ 运行态备料（目录 / 密钥文件，幂等）；
   //   ④ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
   flow localize {
