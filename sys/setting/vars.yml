@@ -8,7 +8,7 @@ system:
   - name: WIST_LIGHT_REGISTRY
     value: ghcr.io/dayu-sec
   - name: WIST_LIGHT_CTRL_IMAGE_TAG
-    value: v0.1.0-alpha
+    value: v0.3.0-alpha
   - name: WIST_LIGHT_WEB_IMAGE_TAG
     value: v0.77.1-alpha
 
