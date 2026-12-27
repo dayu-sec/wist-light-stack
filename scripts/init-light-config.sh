@@ -35,8 +35,10 @@ text_like() {
 VANTAGE_ID="$(text_like VANTAGE_ID "${VANTAGE_ID:-}")"
 LIGHTHOUSE_ID="$(text_like LIGHTHOUSE_ID "${LIGHTHOUSE_ID:-}")"
 
-# 灯塔侧网段（可选）：现场 `LIGHT_NETWORK_CIDR` 优先；否则从**宿主**默认路由网卡取 IPv4 CIDR 初值。
-# 不能在容器内自动猜（容器看到的往往是 docker bridge）。取不到就留空（不渲染 [vantage].network）。
+# 灯塔侧网段（可选）：本栈是共享互联网灯塔（kind=internet），**不从宿主网卡自动探测**。
+# 宿主默认路由网卡通常是云 VPC 私网，不能代表互联网灯塔侧网络，自动填进报告会误导
+# （例如 `internet（灯塔侧 10.168.0.0/24 → 本机 …）`）。留空 = 不上报；确需显式标注时
+# 由现场设置 `LIGHT_NETWORK_CIDR`。
 normalize_cidr() {
   local raw="$1"
   if command -v python3 >/dev/null 2>&1; then
@@ -54,20 +56,13 @@ PY
     esac
   fi
 }
-resolve_network_cidr() {
-  local raw="${LIGHT_NETWORK_CIDR:-}" iface=""
-  if [ -z "${raw}" ]; then
-    iface="$(ip -4 route show default 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit }}' || true)"
-    if [ -n "${iface}" ]; then
-      raw="$(ip -4 addr show dev "${iface}" 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "inet") { print $(i + 1); exit }}' || true)"
-    fi
-  fi
-  [ -n "${raw}" ] || return 0
-  normalize_cidr "${raw}"
-}
 REQUESTED_NETWORK_CIDR="${LIGHT_NETWORK_CIDR:-}"
-if ! LIGHT_NETWORK_CIDR="$(resolve_network_cidr)"; then
-  die "LIGHT_NETWORK_CIDR 不是合法 CIDR：'${REQUESTED_NETWORK_CIDR:-（宿主默认路由自动探测）}'"
+if [ -n "${REQUESTED_NETWORK_CIDR}" ]; then
+  if ! LIGHT_NETWORK_CIDR="$(normalize_cidr "${REQUESTED_NETWORK_CIDR}")"; then
+    die "LIGHT_NETWORK_CIDR 不是合法 CIDR：'${REQUESTED_NETWORK_CIDR}'"
+  fi
+else
+  LIGHT_NETWORK_CIDR=""
 fi
 LIGHT_NETWORK_CIDR="$(text_like LIGHT_NETWORK_CIDR "${LIGHT_NETWORK_CIDR}")"
 PUBLIC_BASE_URL="$(text_like PUBLIC_BASE_URL "${PUBLIC_BASE_URL:-}")"

@@ -9,7 +9,7 @@ system:
     value: ghcr.io/dayu-sec
 
   - name: LIGHT_TAG
-    value: v0.5.0-alpha
+    value: v0.5.1-alpha
   - name: WEB_TAG
     value: v0.80.0-alpha
   - name: GATEWAY_TAG
@@ -55,7 +55,8 @@ system:
     value: vantage-dev-1
   - name: LIGHTHOUSE_ID
     value: ''
-  # 灯塔侧网段（CIDR，如 10.168.0.0/24）；留空 = localize 时从宿主默认路由网卡取 IPv4 网段。
+  # 灯塔侧网段（CIDR，如 10.168.0.0/24）；本栈是互联网灯塔，**不自动探测**：留空 = 不上报。
+  # 只在确需显式标注时填写。
   - name: LIGHT_NETWORK_CIDR
     value: ''
   # 对外基址（如 `https://light.example.com`）；留空不拼绝对地址。
