@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.4.2-alpha] - 2026-12-27
+
+### 修复
+
+- `scripts/init-gateway.sh` 的网关 CA / agent CA 自签同样改用 CSR + `x509 -req -signkey -extfile`：
+  避免 OpenSSL 1.1.1 下 basicConstraints 重复导致 `openssl verify` 失败（与 0.4.1 的 web CA 同口径）。
+
 ## [0.4.1-alpha] - 2026-12-27
 
 ### 新增

@@ -96,6 +96,23 @@ case "${HOST}" in
   *) SAN_EXTRA=",IP:${HOST}" ;;
 esac
 
+# 自签 CA：CSR + `x509 -req -signkey -extfile`（不用 `req -x509 -addext`：
+# OpenSSL 1.1.1 会从默认配置再塞一份 basicConstraints，重复扩展导致 `openssl verify`
+# 报 `unable to get local issuer certificate`）。
+make_self_signed_ca() { # key out subject days
+  local key="$1" crt="$2" subject="$3" days="$4"
+  local ext="${key}.ext.tmp" csr="${key}.csr.tmp"
+  cat >"$ext" <<EOF
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+EOF
+  openssl req -new -key "$key" -out "$csr" -subj "$subject" >/dev/null 2>&1
+  openssl x509 -req -in "$csr" -signkey "$key" -sha384 \
+    -days "$days" -extfile "$ext" -out "$crt" >/dev/null 2>&1
+  rm -f "$csr" "$ext"
+}
+
 # ① 网关 CA（agent 信任锚）：只建一次，绝不重生成。
 if [ -f "${CA_KEY}" ] && [ -f "${CA_CRT}" ]; then
   echo "  note: 复用已有网关 CA：${CA_CRT}"
@@ -104,10 +121,7 @@ elif [ -f "${CA_KEY}" ] || [ -f "${CA_CRT}" ]; then
   exit 1
 else
   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out "${CA_KEY}" >/dev/null 2>&1
-  openssl req -x509 -new -key "${CA_KEY}" -sha384 -days "${CA_DAYS}" -out "${CA_CRT}" \
-    -subj "/CN=Wist Gateway CA" \
-    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
-    -addext "keyUsage=critical,keyCertSign,cRLSign" >/dev/null 2>&1
+  make_self_signed_ca "${CA_KEY}" "${CA_CRT}" "/CN=Wist Gateway CA" "${CA_DAYS}"
   chmod 0600 "${CA_KEY}"
   chmod 0644 "${CA_CRT}"
   echo "  note: 已生成网关 CA：${CA_CRT}"
@@ -121,10 +135,7 @@ elif [ -f "${AGENT_CA_KEY}" ] || [ -f "${AGENT_CA_CRT}" ]; then
   exit 1
 else
   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out "${AGENT_CA_KEY}" >/dev/null 2>&1
-  openssl req -x509 -new -key "${AGENT_CA_KEY}" -sha384 -days "${CA_DAYS}" -out "${AGENT_CA_CRT}" \
-    -subj "/CN=Wist Agent CA" \
-    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
-    -addext "keyUsage=critical,keyCertSign,cRLSign" >/dev/null 2>&1
+  make_self_signed_ca "${AGENT_CA_KEY}" "${AGENT_CA_CRT}" "/CN=Wist Agent CA" "${CA_DAYS}"
   chmod 0600 "${AGENT_CA_KEY}"
   chmod 0644 "${AGENT_CA_CRT}"
   echo "  note: 已生成 agent CA：${AGENT_CA_CRT}"
