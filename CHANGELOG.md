@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.4.4-alpha] - 2026-12-28
+
+### 跟版
+
+- `LIGHT_TAG` `v0.4.0-alpha` → **`v0.5.0-alpha`**：灯塔侧网段 `[vantage].network` 上报与校验。
+- `GATEWAY_TAG` `v0.99.1-alpha` → **`v0.100.0-alpha`**：白名单透传并校验 lighthouse 网段 CIDR。
+
+### 新增
+
+- 灯塔配置模板新增可选 `[vantage].network`；`scripts/init-light-config.sh` 优先取
+  `LIGHT_NETWORK_CIDR`，留空时从宿主默认路由网卡探测 IPv4 CIDR（不从容器网卡猜测），
+  非法 CIDR 在 localize 阶段直接报错退出。
+
 ## [0.4.3-alpha] - 2026-12-27
 
 ### 跟版
