@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.2.0-alpha] - 2026-12-27
+
+- 新增管理面网关 `wist-gateway`（`v0.99.0-alpha`）服务：节点管理 / 节点配置 / 链接上级 / 制品管理 API；
+  新增 `GATEWAY_BIND_IP` / `GATEWAY_HOST_PORT` / `GATEWAY_PUBLIC_BASE_URL` /
+  `GATEWAY_VICTORIA_METRICS_URL` 变量，`init-gateway.sh` 幂等生成网关 CA / agent CA / 叶证书 /
+  接口层 `wist-gateway-pub.toml`。
+- 运维控制台升级到 `wist-gateway-web` `v0.79.0-alpha`（`WIST_LIGHT_WEB_IMAGE_TAG` 跟版）：
+  左侧保留「灯塔 + 节点」菜单（仅禁用 agentd），支持探测灯塔运行态开关与暴露面等级 Tab。
+- `nginx` 将 `/api/` 统一反代到同栈 `gateway:3000`；网关代理灯塔只读探测记录到 `wist-light-ctrl:19501`
+  并复用同一份 `SEC_ADMIN_TOKEN`；`/api/v1/version` 改由网关返回（含 `version.txt` 全栈版本）。
+- 新增 `dev/tests/gateway-init.test.sh` 与 compose/nginx 接线断言，覆盖网关身份初始化、
+  `pub.toml` 对外基址同步、SAN 校验与脚本静态检查。
+
 ## [0.1.1-alpha] - 2026-12-27
 
 - 跟版 `WIST_LIGHT_CTRL_IMAGE_TAG` `v0.1.0-alpha` → **`v0.3.0-alpha`**：支持以中心网关客户端 CA
