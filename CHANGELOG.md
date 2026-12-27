@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [0.4.0-alpha] - 2026-12-27
+## [0.4.1-alpha] - 2026-12-27
 
 ### 新增
 
@@ -9,6 +9,11 @@
   `scripts/init-web-tls.sh` 幂等备料 web CA + 叶证书，`scripts/init-web-conf.sh` 写渲染值；
   既有外部 CA（如中心 CA）签发且有效的站点证书会直接复用，不重生成锚。
   `gops sys localize` 会渲染新模板；升级后控制台入口为 `https://<WEB_DOMAIN>:<WEB_HOST_PORT>`。
+
+### 修复
+
+- web CA 改用 CSR + `x509 -req -signkey -extfile` 自签（不再用 `req -x509 -addext`）：
+  避免 OpenSSL 1.1.1 下 basicConstraints 重复导致 `openssl verify` 失败、每次 localize 重签。
 
 ## [0.3.2-alpha] - 2026-12-27
 
