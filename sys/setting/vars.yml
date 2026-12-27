@@ -9,11 +9,11 @@ system:
     value: ghcr.io/dayu-sec
 
   - name: LIGHT_TAG
-    value: v0.4.0-alpha
+    value: v0.5.0-alpha
   - name: WEB_TAG
     value: v0.80.0-alpha
   - name: GATEWAY_TAG
-    value: v0.99.1-alpha
+    value: v0.100.0-alpha
 
   - name: PG_REGISTRY
     value: docker.io/library
@@ -54,6 +54,9 @@ system:
   - name: VANTAGE_ID
     value: vantage-dev-1
   - name: LIGHTHOUSE_ID
+    value: ''
+  # 灯塔侧网段（CIDR，如 10.168.0.0/24）；留空 = localize 时从宿主默认路由网卡取 IPv4 网段。
+  - name: LIGHT_NETWORK_CIDR
     value: ''
   # 对外基址（如 `https://light.example.com`）；留空不拼绝对地址。
   - name: PUBLIC_BASE_URL

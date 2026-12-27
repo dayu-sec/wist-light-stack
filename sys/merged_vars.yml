@@ -2,11 +2,11 @@ system:
 - name: WIST_SPC
   value: ghcr.io/dayu-sec
 - name: LIGHT_TAG
-  value: v0.4.0-alpha
+  value: v0.5.0-alpha
 - name: WEB_TAG
   value: v0.80.0-alpha
 - name: GATEWAY_TAG
-  value: v0.99.1-alpha
+  value: v0.100.0-alpha
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG
@@ -32,6 +32,8 @@ system:
 - name: VANTAGE_ID
   value: vantage-dev-1
 - name: LIGHTHOUSE_ID
+  value: ''
+- name: LIGHT_NETWORK_CIDR
   value: ''
 - name: PUBLIC_BASE_URL
   value: ''

@@ -34,6 +34,42 @@ text_like() {
 
 VANTAGE_ID="$(text_like VANTAGE_ID "${VANTAGE_ID:-}")"
 LIGHTHOUSE_ID="$(text_like LIGHTHOUSE_ID "${LIGHTHOUSE_ID:-}")"
+
+# 灯塔侧网段（可选）：现场 `LIGHT_NETWORK_CIDR` 优先；否则从**宿主**默认路由网卡取 IPv4 CIDR 初值。
+# 不能在容器内自动猜（容器看到的往往是 docker bridge）。取不到就留空（不渲染 [vantage].network）。
+normalize_cidr() {
+  local raw="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${raw}" <<'PY'
+import ipaddress, sys
+try:
+    print(ipaddress.ip_interface(sys.argv[1]).network)
+except Exception:
+    sys.exit(1)
+PY
+  else
+    case "${raw}" in
+      */*) printf '%s' "${raw}" ;;
+      *) return 1 ;;
+    esac
+  fi
+}
+resolve_network_cidr() {
+  local raw="${LIGHT_NETWORK_CIDR:-}" iface=""
+  if [ -z "${raw}" ]; then
+    iface="$(ip -4 route show default 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit }}' || true)"
+    if [ -n "${iface}" ]; then
+      raw="$(ip -4 addr show dev "${iface}" 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "inet") { print $(i + 1); exit }}' || true)"
+    fi
+  fi
+  [ -n "${raw}" ] || return 0
+  normalize_cidr "${raw}"
+}
+REQUESTED_NETWORK_CIDR="${LIGHT_NETWORK_CIDR:-}"
+if ! LIGHT_NETWORK_CIDR="$(resolve_network_cidr)"; then
+  die "LIGHT_NETWORK_CIDR 不是合法 CIDR：'${REQUESTED_NETWORK_CIDR:-（宿主默认路由自动探测）}'"
+fi
+LIGHT_NETWORK_CIDR="$(text_like LIGHT_NETWORK_CIDR "${LIGHT_NETWORK_CIDR}")"
 PUBLIC_BASE_URL="$(text_like PUBLIC_BASE_URL "${PUBLIC_BASE_URL:-}")"
 PG_USER="$(text_like WIST_LIGHT_PG_USER "${WIST_LIGHT_PG_USER:-}")"
 PG_DB="$(text_like WIST_LIGHT_PG_DB "${WIST_LIGHT_PG_DB:-}")"
@@ -105,11 +141,14 @@ CENTER_PUBLIC_CA_SET=false
 
 LIGHTHOUSE_ID_SET=false
 [ -n "${LIGHTHOUSE_ID}" ] && LIGHTHOUSE_ID_SET=true
+LIGHT_NETWORK_SET=false
+[ -n "${LIGHT_NETWORK_CIDR}" ] && LIGHT_NETWORK_SET=true
 
 mkdir -p "${CONFIG_DIR}"
 tmp="$(mktemp "${CONFIG_DIR}/.value.XXXXXX")"
-printf '{\n  "vantage_id": "%s",\n  "lighthouse_id": "%s",\n  "lighthouse_id_set": %s,\n  "public_base_url": "%s",\n  "pg_user": "%s",\n  "pg_db": "%s",\n  "identity_enabled": %s,\n  "center_enabled": %s,\n  "center_endpoint": "%s",\n  "center_use_credential_json": %s,\n  "center_ca_file": %s,\n  "center_public_ca_set": %s\n}\n' \
+printf '{\n  "vantage_id": "%s",\n  "lighthouse_id": "%s",\n  "lighthouse_id_set": %s,\n  "light_network": "%s",\n  "light_network_set": %s,\n  "public_base_url": "%s",\n  "pg_user": "%s",\n  "pg_db": "%s",\n  "identity_enabled": %s,\n  "center_enabled": %s,\n  "center_endpoint": "%s",\n  "center_use_credential_json": %s,\n  "center_ca_file": %s,\n  "center_public_ca_set": %s\n}\n' \
   "${VANTAGE_ID}" "${LIGHTHOUSE_ID}" "$(bool_json "${LIGHTHOUSE_ID_SET}")" \
+  "${LIGHT_NETWORK_CIDR}" "$(bool_json "${LIGHT_NETWORK_SET}")" \
   "${PUBLIC_BASE_URL}" "${PG_USER}" "${PG_DB}" \
   "$(bool_json "${IDENTITY_ENABLED}")" \
   "$(bool_json "${CENTER_ENABLED}")" "${CENTER_ENDPOINT}" \
