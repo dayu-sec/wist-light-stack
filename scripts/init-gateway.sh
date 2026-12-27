@@ -131,11 +131,32 @@ else
 fi
 
 # ③ agent CA CSR：gwlinkd 拿它向中心 CA-G 签中间 CA（agent-ca.center.pem），
-#    形成 `中心 CA-G → 网关 agent CA → agent leaf` 链。只生成一次。
-if [ -f "${AGENT_CA_KEY}" ] && [ -f "${AGENT_CA_CRT}" ] && [ ! -f "${AGENT_CA_CSR}" ]; then
+#    形成 `中心 CA-G → 网关 agent CA → agent leaf` 链。
+#    签名摘要必须与密钥曲线匹配：P-384 密钥用 `-sha384` 签 CSR。中心按 CSR 的
+#    **签名算法 OID** 推断公钥曲线（rcgen 0.13/0.14）；P-384 密钥用默认 SHA-256 签的
+#    CSR 会被签成 `prime256v1` OID + P-384 公钥的不可用中间证书（灯塔 mTLS UnknownCA）。
+#    已有的坏 CSR（曲线与摘要不匹配）在这里自动重建（同 key / 同 subject）。
+agent_ca_csr_ok() {
+  local text
+  text="$(openssl req -in "$1" -noout -text 2>/dev/null)" || return 1
+  if printf '%s\n' "${text}" | grep -qE 'Public-Key: \(384 bit\)|P-384|secp384r1' &&
+    ! printf '%s\n' "${text}" | grep -q 'SHA384'; then
+    return 1
+  fi
+  if printf '%s\n' "${text}" | grep -qE 'Public-Key: \(256 bit\)|P-256|prime256v1' &&
+    ! printf '%s\n' "${text}" | grep -q 'SHA256'; then
+    return 1
+  fi
+  return 0
+}
+csr_needs_regen=0
+if [ ! -f "${AGENT_CA_CSR}" ] || ! agent_ca_csr_ok "${AGENT_CA_CSR}"; then
+  csr_needs_regen=1
+fi
+if [ -f "${AGENT_CA_KEY}" ] && [ -f "${AGENT_CA_CRT}" ] && [ "${csr_needs_regen}" = 1 ]; then
   agent_subject="$(openssl x509 -in "${AGENT_CA_CRT}" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')"
   [ -n "${agent_subject}" ] || agent_subject="CN=Wist Agent CA"
-  if openssl req -new -key "${AGENT_CA_KEY}" -subj "/${agent_subject}" -out "${AGENT_CA_CSR}" >/dev/null 2>&1; then
+  if openssl req -new -sha384 -key "${AGENT_CA_KEY}" -subj "/${agent_subject}" -out "${AGENT_CA_CSR}" >/dev/null 2>&1; then
     chmod 0644 "${AGENT_CA_CSR}"
     echo "  note: 已生成 agent CA CSR：${AGENT_CA_CSR}"
   else
