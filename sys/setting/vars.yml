@@ -40,11 +40,14 @@ system:
     value: http://victoria-metrics:8428
 
   # 运维控制台：wist-gateway-web 的灯塔独立模式（只开灯塔 + 节点菜单，关闭 agentd 页面）。
-  # 不直接暴露公网，默认只绑回环（前面应有 VPN / 堡垒机）。
+  # 不直接暴露公网，默认只绑回环（前面应有 VPN / 堡垒机）；nginx 在容器 443 上终止 TLS。
   - name: WEB_BIND_IP
     value: 127.0.0.1
   - name: WEB_HOST_PORT
     value: 19543
+  # 对外域名（前端站点证书的 SAN、nginx server_name）—— 只是默认值；现场值走 values。
+  - name: WEB_DOMAIN
+    value: light.example.com
 
   # 灯塔 vantage：id / 灯塔节点 id（向中心拉许可时用，缺省 = id）。
   # 本栈独立部署即共享互联网灯塔，`kind` 固定 `internet`，不提供变量。

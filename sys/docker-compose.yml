@@ -13,7 +13,7 @@
 # 端口（宿主:容器；宿主端口与 BIND_IP 见 sys/setting/vars.yml）：
 #   ${API_BIND_IP}:${API_HOST_PORT}:19500       灯塔控制面 API（支持 mTLS；明文 /livez /healthz 走容器内 19501）
 #   ${GATEWAY_BIND_IP}:${GATEWAY_HOST_PORT}:3000 网关 HTTPS 管理面（自签证书，供接入/直连管理 API）
-#   ${WEB_BIND_IP}:${WEB_HOST_PORT}:80          运维控制台（默认只绑回环）
+#   ${WEB_BIND_IP}:${WEB_HOST_PORT}:443         运维控制台（HTTPS，默认只绑回环）
 #   pg 5432 只在 compose 网络内。
 name: wist-light-stack
 
@@ -103,11 +103,13 @@ services:
       wist-light-ctrl:
         condition: service_healthy
     ports:
-      - "${WEB_BIND_IP}:${WEB_HOST_PORT}:80"
+      - "${WEB_BIND_IP}:${WEB_HOST_PORT}:443"
     volumes:
       - ./configs/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # 站点身份（只读）：公开证书在 /certs/public、私钥在 /certs/private。
+      - ./identity/web:/certs:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      test: ["CMD-SHELL", "wget --no-check-certificate -q -O /dev/null https://127.0.0.1/ || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 12

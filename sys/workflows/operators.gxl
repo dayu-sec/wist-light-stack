@@ -13,8 +13,9 @@ mod operators {
   //   ④ 备料灯塔 mTLS 身份（网关 CA 签 server.crt/key、投影 gwlinkd 身份与中心信任锚、
   //      缺失时自动取中心 CA-G 根）；
   //   ⑤ 备料 ctrl 渲染值（在 ②④ 之后：文件齐了才渲染 [identity] / center_public_ca）；
-  //   ⑥ 渲染 ctrl / web / gateway / gwlinkd 配置；
-  //   ⑦ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
+  //   ⑥ 备料前端站点 TLS 证书（web CA + 叶）与渲染值；
+  //   ⑦ 渲染 ctrl / web / gateway / gwlinkd 配置；
+  //   ⑧ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
   flow localize {
     gx.cmd ( "./scripts/init-stack.sh" );
 
@@ -46,10 +47,17 @@ mod operators {
       file : "./configs/light/wist-light-ctrl.value.json"
     );
 
+    // ② 前端站点 TLS 证书（页面自己的）：web CA + 由它签的叶。
+    //    幂等由脚本自己判（缺 / 换了域名 / 与当前 CA 不对应才重签）；域名取 WEB_DOMAIN。
+    //    既有外部 CA 签发的证书（无本地 CA 私钥）在叶有效且 SAN 匹配时直接复用。
+    gx.cmd ( "./scripts/init-web-tls.sh $(printenv WEB_DOMAIN) identity/web" );
+
+    // ④ 前端站点配置渲染值（web_domain）→ 渲染 nginx 模板（443 + /certs）。
+    gx.cmd ( "./scripts/init-web-conf.sh $(printenv WEB_DOMAIN)" );
     gx.tpl (
       tpl  : "./sys/configs/web/nginx.conf.tpl",
       dst  : "./configs/web/nginx.conf",
-      data : "{}"
+      file : "./configs/web/nginx.value.json"
     );
 
     gx.tpl (

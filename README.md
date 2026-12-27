@@ -10,7 +10,7 @@
 |---|---|---|
 | `wist-light-ctrl` | 控制面（Rust/axum）：向中心拉取测试许可、agent `claim`、任务与探测 | `${API_BIND_IP}:${API_HOST_PORT}` → 19500 |
 | `gateway` | 管理面网关（`wist-gateway`）：节点管理 / 节点配置 / 链接上级 / 制品管理 API；同源代理灯塔探测记录到 ctrl 19501 | `${GATEWAY_BIND_IP}:${GATEWAY_HOST_PORT}` → 3000（HTTPS 自签） |
-| `web` | 运维控制台：`wist-gateway-web` 的灯塔独立模式（只开灯塔 + 节点分类，关闭 agentd 页面；`/api/` 整体反代到 gateway） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 80 |
+| `web` | 运维控制台：`wist-gateway-web` 的灯塔独立模式（只开灯塔 + 节点分类，关闭 agentd 页面；`/api/` 整体反代到 gateway）；nginx 在 443 终止 TLS（站点证书 `identity/web`，域名 `WEB_DOMAIN`） | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
 | `pg` | 账本（PG） | 仅 compose 网络 |
 
 `ctrl` 支持多租户 mTLS（只用 **A 方案（中心 CA 根）**）—— `identity/light/` 放中心 CA-G 根证书 `gateway-client-ca.pem`，客户端出示 `agent leaf → 网关 agent CA（中心 CA-G 签发）→ CA-G 根` 链，灯塔从中间 CA 的 `wist://gateway/<id>` 读出网关并与许可 `gateway_id` 核对（不再看证书里固定的 `tenant-default`）。旧租户 CA 模式已删除（`LIGHT_TENANT_ID` 不再提供）。

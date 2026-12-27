@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.4.0-alpha] - 2026-12-27
+
+### 新增
+
+- 运维控制台 `web` 默认启用 HTTPS（容器 443，宿主端口由 `WEB_HOST_PORT` 决定）：
+  nginx 终止 TLS（站点证书挂载 `identity/web` 到 `/certs`），新增 `WEB_DOMAIN` 变量，
+  `scripts/init-web-tls.sh` 幂等备料 web CA + 叶证书，`scripts/init-web-conf.sh` 写渲染值；
+  既有外部 CA（如中心 CA）签发且有效的站点证书会直接复用，不重生成锚。
+  `gops sys localize` 会渲染新模板；升级后控制台入口为 `https://<WEB_DOMAIN>:<WEB_HOST_PORT>`。
+
 ## [0.3.2-alpha] - 2026-12-27
 
 ### 跟版
