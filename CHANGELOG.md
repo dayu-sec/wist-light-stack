@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.4.5-alpha] - 2026-12-28
+
+### 修复
+
+- 灯塔侧网段不再对互联网灯塔自动探测：`scripts/init-light-config.sh` 去掉从宿主默认路由网卡取
+  IPv4 CIDR 的初值，`LIGHT_NETWORK_CIDR` 留空即不渲染 `[vantage].network`；避免云主机 VPC 私网
+  被显示成 `internet（灯塔侧 10.168.0.0/24 → 本机 …）`。新增 `dev/tests/light-network.test.sh`。
+
+### 跟版
+
+- `LIGHT_TAG` `v0.5.0-alpha` → **`v0.5.1-alpha`**：`kind=internet` 忽略 `[vantage].network` 并打告警。
+
 ## [0.4.4-alpha] - 2026-12-28
 
 ### 跟版
