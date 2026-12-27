@@ -13,7 +13,7 @@ system:
   - name: WEB_TAG
     value: v0.79.0-alpha
   - name: GATEWAY_TAG
-    value: v0.99.0-alpha
+    value: v0.99.1-alpha
 
   - name: PG_REGISTRY
     value: docker.io/library

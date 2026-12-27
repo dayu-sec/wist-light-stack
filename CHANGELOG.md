@@ -1,6 +1,12 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.3.0-alpha] - 2026-12-27
+
+### 跟版
+
+- `GATEWAY_TAG` `v0.99.0-alpha` → **`v0.99.1-alpha`**：弱口令字典包解析限制 tar 成员大小。
+
+### 变更
 
 - 结构对齐 `wist-gateway-stack`：复制其 gwlinkd 接入链路（链接上级 / enroll / 续期 / unlink）、
   compose 与脚本布局；移除数据平台（wparse / harvest / victoria-metrics）及对应配置、脚本、测试。
