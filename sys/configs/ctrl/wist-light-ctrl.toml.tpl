@@ -18,7 +18,8 @@ admin_token = "${SEC_ADMIN_TOKEN}"
 
 [vantage]
 id = "{{vantage_id}}"
-kind = "{{vantage_kind}}"
+# 本栈独立部署即共享互联网灯塔，kind 固定 internet。
+kind = "internet"
 {{#if lighthouse_id_set}}
 lighthouse_id = "{{lighthouse_id}}"
 {{/if}}
@@ -59,12 +60,9 @@ client_key_path = "/etc/wist-light-identity/center-client.key.pem"
 {{#if center_ca_file}}
 ca_file = "/etc/wist-light-identity/control-center.pem"
 {{/if}}
-poll_interval_seconds = {{center_poll_interval_seconds}}
+poll_interval_seconds = 2
 timeout_seconds = 10
-register_on_start = {{center_register_on_start}}
-{{#if center_public_endpoint}}
-public_endpoint = "{{center_public_endpoint}}"
-{{/if}}
+register_on_start = true
 {{#if center_public_ca_set}}
 public_ca_path = "/etc/wist-light-identity/server-ca.pem"
 {{/if}}
@@ -73,19 +71,12 @@ public_ca_path = "/etc/wist-light-identity/server-ca.pem"
 {{#if identity_enabled}}
 # agent mTLS 身份材料由现场放到栈根 identity/light/：
 #   server.crt.pem / server.key.pem        本服务服务器证书与私钥
-#   gateway-client-ca.pem                  A 方案：中心 CA-G 根证书（推荐；共享灯塔只信这一把）
-#   tenant-agent-ca.pem                    旧租户 CA 模式：该租户 agent CA 信任锚
+#   gateway-client-ca.pem                  中心 CA-G 根证书（共享灯塔只信这一把）
 # 挂到独立路径 /etc/wist-light-identity（不能嵌在只读的 /etc/wist-light 下）。
 [identity]
 server_cert_path = "/etc/wist-light-identity/server.crt.pem"
 server_key_path = "/etc/wist-light-identity/server.key.pem"
-{{#if identity_center_root}}
-# A 方案：客户端出示 leaf + 中心 CA-G 签发的网关 agent CA 中间证书；
+# 客户端出示 leaf + 中心 CA-G 签发的网关 agent CA 中间证书；
 # 租户/网关从中间 CA 的 wist://gateway/<id> URI SAN 读出并与许可 gateway_id 核对。
 gateway_agent_ca_root_path = "/etc/wist-light-identity/gateway-client-ca.pem"
-{{else}}
-[[identity.tenant_agent_cas]]
-tenant_id = "{{tenant_id}}"
-ca_path = "/etc/wist-light-identity/tenant-agent-ca.pem"
-{{/if}}
 {{/if}}

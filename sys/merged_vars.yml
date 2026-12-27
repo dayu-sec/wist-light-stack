@@ -17,12 +17,8 @@ system:
   value: 127.0.0.1
 - name: WEB_HOST_PORT
   value: 19543
-- name: LIGHT_TENANT_ID
-  value: tenant-dev
 - name: VANTAGE_ID
   value: vantage-dev-1
-- name: VANTAGE_KIND
-  value: internet
 - name: LIGHTHOUSE_ID
   value: ''
 - name: PUBLIC_BASE_URL
@@ -31,12 +27,6 @@ system:
   value: ''
 - name: LIGHT_CENTER_HOST
   value: ''
-- name: LIGHTHOUSE_PUBLIC_ENDPOINT
-  value: ''
-- name: LIGHT_POLL_INTERVAL_SECONDS
-  value: '2'
-- name: LIGHT_REGISTER_ON_START
-  value: 'true'
 - name: WIST_LIGHT_PG_DB
   value: wist_light
 - name: WIST_LIGHT_PG_USER

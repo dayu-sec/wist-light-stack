@@ -4,9 +4,11 @@
 # 产出目录（默认 `identity/light/`，已 gitignore）：
 #   server-ca.pem / server-ca.key.pem                    客户端信任的服务端 CA
 #   server.crt.pem / server.key.pem                      本服务服务器证书（SAN: localhost / 127.0.0.1 / ::1）
-#   tenant-agent-ca.pem / tenant-agent-ca.key.pem        租户 agent CA
-#   tenant-agent-client.crt.pem / tenant-agent-client.key.pem
-#                                                        agent 客户端证书（URI SAN: spiffe://<tenant>/<env>/agent/<agent>）
+#   gateway-client-ca.pem / gateway-client-ca.key.pem    中心 CA-G 根（开发模拟）
+#   gateway-agent-ca.pem / gateway-agent-ca.key.pem      网关 agent CA 中间证书（URI SAN wist://gateway/<id>）
+#   gateway-agent-client.crt.pem / gateway-agent-client.key.pem
+#                                                        agent 客户端证书（leaf + 中间链；
+#                                                        URI SAN: spiffe://<tenant>/<env>/agent/<agent>）
 #
 # 注意：向中心拉许可所需的 gateway 节点身份（credential.json 或 center-client.crt/key.pem，
 # CA-G 签）不在本脚本生成 —— 它来自网关节点注册（gwlinkd enrollment），由部署提供。
@@ -14,7 +16,8 @@
 # 用法：
 #   dev/gen-dev-identity.sh [输出目录] [--force]
 #
-# 环境变量（可选）：LIGHT_TENANT_ID / LIGHT_DEV_ENV_ID / LIGHT_DEV_AGENT_ID
+# 环境变量（可选）：LIGHTHOUSE_DEV_TENANT_ID / LIGHTHOUSE_DEV_ENV_ID /
+#                  LIGHTHOUSE_DEV_AGENT_ID / LIGHTHOUSE_DEV_GATEWAY_ID
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,9 +33,10 @@ for arg in "$@"; do
   esac
 done
 
-TENANT_ID="${LIGHT_TENANT_ID:-tenant-dev}"
-ENV_ID="${LIGHT_DEV_ENV_ID:-env-dev}"
-AGENT_ID="${LIGHT_DEV_AGENT_ID:-agent-dev-1}"
+TENANT_ID="${LIGHTHOUSE_DEV_TENANT_ID:-tenant-default}"
+ENV_ID="${LIGHTHOUSE_DEV_ENV_ID:-env-default}"
+AGENT_ID="${LIGHTHOUSE_DEV_AGENT_ID:-agent-dev-1}"
+GATEWAY_ID="${LIGHTHOUSE_DEV_GATEWAY_ID:-dev-gateway-1}"
 
 command -v openssl >/dev/null 2>&1 || { echo "错误：需要 openssl" >&2; exit 1; }
 
@@ -64,12 +68,12 @@ ca() {
 }
 
 issued() {
-  local label="$1" ca_cert="$2" ca_key="$3" cert_out="$4" key_out="$5" ext_file="$6"
+  local label="$1" issuer_cert="$2" issuer_key="$3" cert_out="$4" key_out="$5" ext_file="$6"
   local csr="${TMP}/${label}.csr"
   local srl="${TMP}/${label}.srl"
   key "${key_out}"
   openssl req -new -key "${key_out}" -subj "/CN=${label}" -out "${csr}" >/dev/null 2>&1
-  openssl x509 -req -in "${csr}" -CA "${ca_cert}" -CAkey "${ca_key}" \
+  openssl x509 -req -in "${csr}" -CA "${issuer_cert}" -CAkey "${issuer_key}" \
     -CAcreateserial -CAserial "${srl}" -out "${cert_out}" \
     -days 365 -sha384 -extfile "${ext_file}" >/dev/null 2>&1
   chmod 0644 "${cert_out}"
@@ -77,8 +81,8 @@ issued() {
 
 ca server "wist-light-dev-server-ca" \
   "${OUT_DIR}/server-ca.key.pem" "${OUT_DIR}/server-ca.pem"
-ca tenant "wist-light-dev-tenant-${TENANT_ID}-agent-ca" \
-  "${OUT_DIR}/tenant-agent-ca.key.pem" "${OUT_DIR}/tenant-agent-ca.pem"
+ca center "wist-light-dev-center-ca-g" \
+  "${OUT_DIR}/gateway-client-ca.key.pem" "${OUT_DIR}/gateway-client-ca.pem"
 
 cat >"${TMP}/server.ext" <<'EOF'
 basicConstraints=CA:FALSE
@@ -89,17 +93,32 @@ EOF
 issued server "${OUT_DIR}/server-ca.pem" "${OUT_DIR}/server-ca.key.pem" \
   "${OUT_DIR}/server.crt.pem" "${OUT_DIR}/server.key.pem" "${TMP}/server.ext"
 
+cat >"${TMP}/gateway-agent-ca.ext" <<EOF
+basicConstraints=critical,CA:TRUE,pathlen:0
+keyUsage=critical,keyCertSign,cRLSign
+subjectAltName=URI:wist://gateway/${GATEWAY_ID}
+EOF
+issued gateway-agent-ca "${OUT_DIR}/gateway-client-ca.pem" "${OUT_DIR}/gateway-client-ca.key.pem" \
+  "${OUT_DIR}/gateway-agent-ca.pem" "${OUT_DIR}/gateway-agent-ca.key.pem" \
+  "${TMP}/gateway-agent-ca.ext"
+
 cat >"${TMP}/agent.ext" <<EOF
 basicConstraints=CA:FALSE
 keyUsage=digitalSignature
 extendedKeyUsage=clientAuth
 subjectAltName=URI:spiffe://${TENANT_ID}/${ENV_ID}/agent/${AGENT_ID}
 EOF
-issued tenant-agent-client "${OUT_DIR}/tenant-agent-ca.pem" "${OUT_DIR}/tenant-agent-ca.key.pem" \
-  "${OUT_DIR}/tenant-agent-client.crt.pem" "${OUT_DIR}/tenant-agent-client.key.pem" "${TMP}/agent.ext"
+issued gateway-agent-client "${OUT_DIR}/gateway-agent-ca.pem" "${OUT_DIR}/gateway-agent-ca.key.pem" \
+  "${TMP}/gateway-agent-leaf.crt.pem" "${OUT_DIR}/gateway-agent-client.key.pem" \
+  "${TMP}/agent.ext"
+# 客户端证书文件带完整链（leaf → 网关 agent CA），灯塔从中间 CA 读 gateway_id。
+cat "${TMP}/gateway-agent-leaf.crt.pem" "${OUT_DIR}/gateway-agent-ca.pem" \
+  >"${OUT_DIR}/gateway-agent-client.crt.pem"
+chmod 0644 "${OUT_DIR}/gateway-agent-client.crt.pem"
 
 echo "本地开发身份材料已生成到 ${OUT_DIR}："
- echo "  agent 客户端：    ${OUT_DIR}/tenant-agent-client.crt.pem (tenant=${TENANT_ID} env=${ENV_ID} agent=${AGENT_ID})"
+echo "  agent 客户端：    ${OUT_DIR}/gateway-agent-client.crt.pem (tenant=${TENANT_ID} env=${ENV_ID} agent=${AGENT_ID} gateway=${GATEWAY_ID})"
 echo "  服务端信任锚：    ${OUT_DIR}/server-ca.pem"
+echo "  A 方案根：        ${OUT_DIR}/gateway-client-ca.pem"
 echo "  （向中心拉许可的 gateway 节点身份需由部署另行提供：credential.json 或 center-client.*）"
 echo "警告：这些是本地开发证书（自签 CA、不轮换），不要用于生产。"

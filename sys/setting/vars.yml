@@ -31,26 +31,19 @@ system:
   - name: WEB_HOST_PORT
     value: 19543
 
-  # 身份登记：租户 ID（agent 证书 URI SAN 的 tenant 段；也用于测试许可）。
-  # 仅在 identity/light/ 备齐 mTLS 材料时渲染进配置；
-  # **A 方案（identity/light/gateway-client-ca.pem 存在）下不使用**。
-  - name: LIGHT_TENANT_ID
-    value: tenant-dev
-
-  # 灯塔 vantage：id / 类型（internet | internal）/ 灯塔节点 id（向中心拉许可时用，缺省 = id）。
+  # 灯塔 vantage：id / 灯塔节点 id（向中心拉许可时用，缺省 = id）。
+  # 本栈独立部署即共享互联网灯塔，`kind` 固定 `internet`，不提供变量。
   - name: VANTAGE_ID
     value: vantage-dev-1
-  - name: VANTAGE_KIND
-    value: internet
   - name: LIGHTHOUSE_ID
     value: ''
   # 对外基址（如 `https://light.example.com`）；留空不拼绝对地址。
   - name: PUBLIC_BASE_URL
     value: ''
 
-  # 向中心拉取测试许可（复用 gateway 节点 mTLS）：中心网关面基址与对外报到地址。
+  # 向中心拉取测试许可（复用 gateway 节点 mTLS）：中心网关面基址。
   # 需要 identity/light/ 下备齐 gateway 节点身份（center-client.* 或 gwlinkd credential.json）
-  # 与 control-center.pem。CENTER_ENDPOINT 留空 = 不拉取。
+  # 与 control-center.pem。CENTER_ENDPOINT 留空 = 不拉取；对外报到地址取 PUBLIC_BASE_URL。
   - name: LIGHT_CENTER_ENDPOINT
     value: ''
   # 单机部署：宿主 /etc/hosts 把中心域名指到 127.0.0.1，容器继承后会解成**容器自己**；
@@ -58,12 +51,6 @@ system:
   # 多机部署（中心真实 DNS 可达）留空。
   - name: LIGHT_CENTER_HOST
     value: ''
-  - name: LIGHTHOUSE_PUBLIC_ENDPOINT
-    value: ''
-  - name: LIGHT_POLL_INTERVAL_SECONDS
-    value: '2'
-  - name: LIGHT_REGISTER_ON_START
-    value: 'true'
 
   # 账本（PG）：口令不在这里（init-stack.sh 幂等生成 SEC_WIST_LIGHT_PG_PASSWORD）。
   - name: WIST_LIGHT_PG_DB
