@@ -61,8 +61,12 @@ chk "CA 证书已生成" "1" "$([[ -f "$CA" ]] && echo 1 || echo 0)"
 chk "叶证书已生成" "1" "$([[ -f "$CRT" ]] && echo 1 || echo 0)"
 chk "叶私钥已生成" "1" "$([[ -f "$KEY" ]] && echo 1 || echo 0)"
 openssl verify -CAfile "$CA" "$CRT" >/dev/null 2>&1 && ok=1 || ok=0
+if [[ "$ok" != 1 ]]; then
+  echo "  openssl: $(openssl version 2>&1)"
+  echo "  verify: $(openssl verify -CAfile "$CA" "$CRT" 2>&1 || true)"
+fi
 chk "叶证书由 web CA 签发" "1" "$ok"
-san="$(openssl x509 -in "$CRT" -noout -ext subjectAltName 2>/dev/null || true)"
+san="$(openssl x509 -in "$CRT" -noout -text 2>/dev/null || true)"
 has "DNS:${DOMAIN}" "$san" "SAN 含 WEB_DOMAIN"
 has "DNS:localhost" "$san" "SAN 含 localhost"
 has "IP Address:127.0.0.1" "$san" "SAN 含 127.0.0.1"
