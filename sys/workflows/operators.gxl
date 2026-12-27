@@ -8,9 +8,11 @@ mod operators {
   //
   // 顺序即语义：
   //   ① 备料渲染值（脚本写 JSON，不在 GXL 里 printf：dash 不认反斜杠转义）；
-  //   ② 渲染 ctrl 配置与 web 站点配置（gateway-web 灯塔独立模式；只开灯塔菜单）；
+  //   ② 渲染 ctrl 配置与 web 站点配置（gateway-web 灯塔独立模式；只开灯塔 + 节点菜单）；
   //   ③ 运行态备料（目录 / 密钥文件，幂等）；
-  //   ④ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
+  //   ④ 备料 gateway 身份与渲染值（网关 CA / agent CA / 叶证书 / pub.toml / value.json）；
+  //   ⑤ 渲染 gateway 运行配置；
+  //   ⑥ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
   flow localize {
     gx.cmd ( "./sys/scripts/init-light-config.sh" );
 
@@ -27,6 +29,14 @@ mod operators {
     );
 
     gx.cmd ( "./sys/scripts/init-stack.sh" );
+
+    gx.cmd ( "./sys/scripts/init-gateway.sh" );
+
+    gx.tpl (
+      tpl  : "./sys/configs/gateway/wist-gateway.toml.tpl",
+      dst  : "./configs/gateway/wist-gateway.toml",
+      file : "./configs/gateway/wist-gateway.value.json"
+    );
 
     gx.cmd ( "gops sys perms --help >/dev/null 2>&1 || { echo '错误：本栈需要 gops >= 2.7（gops sys perms）'; exit 1; }; gops sys perms --apply" );
   }

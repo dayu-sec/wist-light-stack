@@ -33,10 +33,13 @@ align_ro_perms() {
 mkdir -p \
   "${STACK_ROOT}/configs/ctrl" \
   "${STACK_ROOT}/configs/web" \
+  "${STACK_ROOT}/configs/gateway/state" \
   "${STACK_ROOT}/identity/light" \
+  "${STACK_ROOT}/identity/gateway/public" \
+  "${STACK_ROOT}/identity/gateway/private" \
   "${STACK_ROOT}/.wist" \
   "${STACK_ROOT}/data/ctrl"
-chmod 0777 "${STACK_ROOT}/data/ctrl"
+chmod 0777 "${STACK_ROOT}/data/ctrl" "${STACK_ROOT}/configs/gateway/state"
 note "runtime dirs: ${STACK_ROOT}/configs, ${STACK_ROOT}/.wist, ${STACK_ROOT}/data"
 
 # 2) 密钥文件：sys-prj.yml 声明了 secrets.file，缺文件 gops run start 直接拒启。

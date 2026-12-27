@@ -184,6 +184,33 @@ grep -q 'wist-gateway-web:${WIST_LIGHT_WEB_IMAGE_TAG}' "${compose}" \
   || no "compose 缺 gateway-web 控制台服务"
 grep -q './configs/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro' "${compose}" \
   || no "web 缺 nginx 配置挂载"
+grep -q 'wist-gateway:${WIST_LIGHT_GATEWAY_IMAGE_TAG}' "${compose}" \
+  || no "compose 缺 wist-gateway 管理面服务"
+grep -q './configs/gateway/wist-gateway.toml:/config/wist-gateway.toml:ro' "${compose}" \
+  || no "gateway 缺运行配置挂载"
+grep -q './identity/gateway:/config/identity:ro' "${compose}" \
+  || no "gateway 缺 identity/gateway 挂载"
+grep -q './.wist:/secrets:ro' "${compose}" \
+  || no "gateway 缺密钥目录挂载"
+grep -q 'GATEWAY_BIND_IP}:${GATEWAY_HOST_PORT}:3000' "${compose}" \
+  || no "gateway 缺 3000 端口映射"
+grep -q 'WIST_GATEWAY_CONFIG: /config/wist-gateway.toml' "${compose}" \
+  || no "gateway 缺配置路径"
+nginx_tpl="${S}/sys/configs/web/nginx.conf.tpl"
+grep -q 'sections: \["lighthouse", "node"\]' "${nginx_tpl}" \
+  || no "console-config 应保留灯塔 + 节点菜单（只禁用 agentd）"
+if grep -q 'sections: \["lighthouse"\]' "${nginx_tpl}"; then
+  no "console-config 仍只开灯塔分类（会隐藏节点管理）"
+fi
+grep -q 'set \$gateway_upstream https://gateway:3000;' "${nginx_tpl}" \
+  || no "nginx 缺 /api/ 到 gateway 的反向代理"
+gateway_tpl="${S}/sys/configs/gateway/wist-gateway.toml.tpl"
+grep -q 'probe_records_url = "http://wist-light-ctrl:19501"' "${gateway_tpl}" \
+  || no "gateway 缺 light probe_records_url 指向 ctrl"
+grep -q 'admin_api_token = "${SEC_ADMIN_TOKEN}"' "${gateway_tpl}" \
+  || no "gateway 应复用 SEC_ADMIN_TOKEN"
+grep -q 'ca_chain_file = "identity/public/agent-ca.center.pem"' "${gateway_tpl}" \
+  || no "gateway 应固定配置 agent CA 中间链文件（文件缺失时只发 leaf）"
 ok "compose 接线"
 
 printf '\n通过 %d，失败 %d\n' "${pass}" "${fail}"

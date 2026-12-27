@@ -1,4 +1,4 @@
-# wist-light-stack 运维控制台（wist-gateway-web 的灯塔独立模式；nginx 静态 + 反代 light-ctrl）
+# wist-light-stack 运维控制台（wist-gateway-web 的灯塔独立模式；nginx 静态 + 反代网关）
 # src: sys/configs/web/nginx.conf.tpl
 # dst: configs/web/nginx.conf（compose 挂到 /etc/nginx/conf.d/default.conf:ro）
 # 静态渲染（无渲染值）：`gx.tpl` data 传 `{}`。
@@ -11,12 +11,12 @@ server {
 
     resolver 127.0.0.11 valid=10s ipv6=off;
 
-    # 运行态配置：只开「灯塔」分类（关闭 agentd / 节点页面）。
+    # 运行态配置：只开「灯塔」「节点」分类（关闭 agentd 页面；节点管理复用 gateway-web）。
     # index.html 在加载主 bundle 前同步引入 /console-config.js。
     location = /console-config.js {
         default_type application/javascript;
         add_header Cache-Control "no-store";
-        return 200 'window.__WIST_GATEWAY_CONSOLE__ = Object.assign({}, window.__WIST_GATEWAY_CONSOLE__ || {}, { sections: ["lighthouse"] });';
+        return 200 'window.__WIST_GATEWAY_CONSOLE__ = Object.assign({}, window.__WIST_GATEWAY_CONSOLE__ || {}, { sections: ["lighthouse", "node"] });';
     }
 
     location = /index.html {
@@ -27,30 +27,22 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
-    # 网关前端调用 `/api/v1/admin/light/probe-records`；灯塔只读面在容器内明文 19501 的
-    # `/api/v1/admin/probe-records`（不对外发布端口）。这里做路径重写并透传 Authorization。
-    location /api/v1/admin/light/ {
-        set $light_ctrl_upstream http://wist-light-ctrl:19501;
-        rewrite ^/api/v1/admin/light/(.*)$ /api/v1/admin/$1 break;
-        proxy_pass $light_ctrl_upstream;
+    # 管理面 / 节点 API 反代到网关（容器内 3000，自签 HTTPS）。
+    # 必须走变量：字面量 proxy_pass 只在 nginx 启动时解析一次，网关未起/换 IP 会直接退出。
+    # `/api/v1/admin/light/probe-records` 也由网关代理到同栈 wist-light-ctrl:19501；
+    # `/api/v1/version` 由网关返回（含挂载的 version.txt）。
+    location /api/ {
+        set $gateway_upstream https://gateway:3000;
+        proxy_pass $gateway_upstream;
         proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify off; # 网关是自签证书，内网直连，不做证书链校验
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Authorization $http_authorization;
         proxy_read_timeout 60s;
-    }
-
-    # 页面左下角版本块调 `/api/v1/version`：映射到灯塔的 `/healthz`（有 version，无 stack_version）。
-    location = /api/v1/version {
-        set $light_ctrl_health http://wist-light-ctrl:19501;
-        rewrite ^ /healthz break;
-        proxy_pass $light_ctrl_health;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 10s;
     }
 
     location = /healthz {

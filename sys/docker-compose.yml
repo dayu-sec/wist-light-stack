@@ -1,15 +1,17 @@
 # wist-light-stack — 灯塔服务（wist-light 套件）骨架
 #
 # 角色：
-#   wist-light-ctrl  控制面（Rust/axum）：center / agent API、任务与探测（骨架阶段仅 livez/healthz）
-#   pg               账本（任务/结果短期存储；骨架阶段已就位）
+#   wist-light-ctrl  灯塔控制面（Rust/axum）：center / agent API、任务与探测
+#   gateway          管理面网关（wist-gateway）：节点管理 / 节点配置 / 链接上级 / 制品管理 API
+#   pg               账本（任务/结果短期存储）
 #
 # 端口（宿主:容器；宿主端口与 BIND_IP 见 sys/setting/vars.yml）：
-#   ${API_BIND_IP}:${API_HOST_PORT}:19500       控制面 API（支持 mTLS；明文 /livez /healthz 走容器内 19501）
+#   ${API_BIND_IP}:${API_HOST_PORT}:19500       灯塔控制面 API（支持 mTLS；明文 /livez /healthz 走容器内 19501）
+#   ${GATEWAY_BIND_IP}:${GATEWAY_HOST_PORT}:3000 网关 HTTPS 管理面（自签证书，供接入/直连管理 API）
 #   ${WEB_BIND_IP}:${WEB_HOST_PORT}:80          运维控制台（gateway-web 灯塔独立模式，默认只绑回环）
 #   pg 5432 只在 compose 网络内。
-# 控制台用 wist-gateway-web 的灯塔独立模式（左侧只有灯塔菜单，agentd / 节点页面关闭）；
-# 不再部署独立的 wist-light-web。
+# 控制台用 wist-gateway-web 的灯塔独立模式（左侧保留灯塔 + 节点菜单，agentd 页面关闭）；
+# 节点页面直接复用 gateway-web 调用 gateway 管理面；不再部署独立的 wist-light-web。
 name: wist-light-stack
 
 services:
@@ -60,7 +62,36 @@ services:
       retries: 12
       start_period: 5s
 
-  # 运维控制台：wist-gateway-web 的灯塔独立模式（只开灯塔分类，关闭 agentd / 节点）。
+  # 管理面网关（wist-gateway）：给 wist-gateway-web 的「节点」页面提供 API。
+  # 配置 / 身份由 localize 的 init-gateway.sh 备料；网关监听 HTTPS 3000（自签）。
+  gateway:
+    container_name: wist-light-stack-gateway
+    image: ${WIST_LIGHT_REGISTRY}/wist-gateway:${WIST_LIGHT_GATEWAY_IMAGE_TAG}
+    restart: unless-stopped
+    user: "10001:10001"
+    depends_on:
+      wist-light-ctrl:
+        condition: service_healthy
+    environment:
+      WIST_GATEWAY_CONFIG: /config/wist-gateway.toml
+      WIST_GATEWAY_SEC_FILE: /secrets/sec-value.yml
+      WIST_GATEWAY_PUB_CONFIG: /config/identity/public/wist-gateway-pub.toml
+      WIST_GATEWAY_STACK_VERSION_FILE: /config/stack-version.txt
+      TZ: ${TZ}
+    volumes:
+      - ./configs/gateway/wist-gateway.toml:/config/wist-gateway.toml:ro
+      - ./version.txt:/config/stack-version.txt:ro
+      - ./configs/gateway/state:/config/state
+      - ./identity/gateway:/config/identity:ro
+      - ./.wist:/secrets:ro
+    ports:
+      - "${GATEWAY_BIND_IP}:${GATEWAY_HOST_PORT}:3000"
+    networks:
+      default:
+        aliases:
+          - gateway
+
+  # 运维控制台：wist-gateway-web 的灯塔独立模式（只开灯塔 + 节点菜单，关闭 agentd 页面）。
   web:
     container_name: wist-light-stack-web
     image: ${WIST_LIGHT_REGISTRY}/wist-gateway-web:${WIST_LIGHT_WEB_IMAGE_TAG}
