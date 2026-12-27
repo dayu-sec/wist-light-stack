@@ -16,13 +16,13 @@
 # 不生成 wist-gateway.toml —— 它由 localize 阶段流程从
 #   sys/configs/gateway/wist-gateway.toml.tpl 渲染（gx.tpl）。
 #
-# 用法：sys/scripts/init-gateway.sh
+# 用法：scripts/init-gateway.sh
 set -euo pipefail
 
 trap 'echo "$0 失败：第 ${LINENO} 行（退出码 $?）" >&2' ERR
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STACK_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+STACK_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # shellcheck source=lib/env-defaults.sh
 . "${SCRIPT_DIR}/lib/env-defaults.sh"

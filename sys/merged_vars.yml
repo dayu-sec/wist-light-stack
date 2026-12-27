@@ -1,11 +1,11 @@
 system:
-- name: WIST_LIGHT_REGISTRY
+- name: WIST_SPC
   value: ghcr.io/dayu-sec
-- name: WIST_LIGHT_CTRL_IMAGE_TAG
+- name: LIGHT_TAG
   value: v0.3.0-alpha
-- name: WIST_LIGHT_WEB_IMAGE_TAG
+- name: WEB_TAG
   value: v0.79.0-alpha
-- name: WIST_LIGHT_GATEWAY_IMAGE_TAG
+- name: GATEWAY_TAG
   value: v0.99.0-alpha
 - name: PG_REGISTRY
   value: docker.io/library
@@ -41,5 +41,25 @@ system:
   value: wist_light
 - name: WIST_LIGHT_PG_USER
   value: wist_light
+- name: GWLINKD_STATE_DIR
+  value: ./configs/gwlinkd/state
+- name: GWLINKD_IDENTITY_DIR
+  value: ./identity/gwlinkd
+- name: GWLINKD_CENTER_ENDPOINT
+  value: ''
+- name: GWLINKD_GATEWAY_ID
+  value: gw-local
+- name: GWLINKD_TRUST_BUNDLE
+  value: ./identity/gwlinkd/control-center.pem
+- name: GATEWAY_SELF_ENDPOINT
+  value: ''
+- name: GATEWAY_SELF_CA
+  value: ''
+- name: GWLINKD_UPGRADER_PROGRAM
+  value: /usr/local/bin/gops
+- name: GWLINKD_FLOW_PROGRAM
+  value: /usr/local/bin/gx
+- name: GWLINKD_UPGRADE_PROJECT_DIR
+  value: ''
 - name: TZ
   value: Asia/Shanghai

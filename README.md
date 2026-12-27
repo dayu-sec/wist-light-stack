@@ -21,7 +21,7 @@
 
 任务与结果落 PG；明文探活（`/livez`、`/healthz`）与只读探测记录 API（`/api/v1/admin/light/probe-records`）走容器内 19501（不对外发布）。控制台使用 `wist-gateway-web`（镜像 `wist-gateway-web:v*`），通过 `/console-config.js` 注入 `{ sections: ["lighthouse", "node"] }` 关闭 agentd 页面（保留灯塔与节点菜单），`/api/` 统一反代到同栈 `gateway`；不再部署独立的 `wist-light-web`。
 
-`gateway` 的运行配置由 `sys/configs/gateway/wist-gateway.toml.tpl` 渲染，密钥写 `${SEC_ADMIN_TOKEN}`（与 `wist-light-ctrl` 的 `admin_token` 同源，由 `sys/scripts/init-stack.sh` 幂等生成在 `.wist/sec-value.yml`）。`sys/scripts/init-gateway.sh` 幂等备料网关身份与接口层配置：
+`gateway` 的运行配置由 `sys/configs/gateway/wist-gateway.toml.tpl` 渲染，密钥写 `${SEC_ADMIN_TOKEN}`（与 `wist-light-ctrl` 的 `admin_token` 同源，由 `scripts/init-stack.sh` 幂等生成在 `.wist/sec-value.yml`）。`scripts/init-gateway.sh` 幂等备料网关身份与接口层配置：
 
 - `identity/gateway/{public,private}/gateway-ca.*.pem` 网关 CA（agent 信任锚）；
 - `identity/gateway/{public,private}/agent-ca.*.pem` agent CA，以及给 gwlinkd 向中心签发中间 CA 的 `agent-ca.csr.pem`；
@@ -43,11 +43,19 @@ gops sys localize          # 生成 .env + 渲染 configs/（需要 gx）
 gops run start             # docker compose up
 ```
 
-本地联调（**仅开发**，自签证书、不用于生产）：`./dev/gen-dev-identity.sh` 会在 `identity/light/`
-生成服务器 CA/服务器证书与 A 方案的开发证书链（中心 CA-G 根 `gateway-client-ca.pem`、网关 agent CA 中间证书、
-agent 客户端证书 `gateway-agent-client.crt.pem`），之后 `gx run localize` 会渲染 `[identity]`。向中心拉许可所需的网关节点身份（`credential.json` 或
-`center-client.crt/key.pem`）不由该脚本生成 —— 由网关节点注册（gwlinkd enrollment）提供。
-`identity/gateway/` 的网关 CA / agent CA / 叶证书由 `gops sys localize`（`sys/scripts/init-gateway.sh`）自动生成；
+本地联调（**仅开发**，自签证书、不用于生产）的 `[identity]` 材料由 `scripts/init-light-identity.sh` 幂等生成/投影：
+本栈网关 CA 签灯塔服务端叶与 `server-ca.pem`，并把 `identity/gwlinkd/` 的 gwlinkd 节点身份、
+中心信任锚与中心 CA-G 根投影到 `identity/light/`。
+
+## 链接上级（与 `wist-gateway-stack` 同一套 gwlinkd 链路）
+
+宿主侧常驻 `wist-gwlinkd` 负责 link-upstream / register / 续期 / unlink，现场态落
+`identity/gwlinkd/`（`gwlinkd-pub.toml` + `.env`）。主配置 `configs/gwlinkd/gwlinkd.toml` 由
+`scripts/init-gwlinkd.sh` 写渲染值、`scripts/init-gwlinkd-pub.sh` 补齐现场值，再由 `gx.tpl` 渲染；
+后续接入只需在控制台「链接上级」页填入中心地址与一次性接入券（或现场写 `identity/gwlinkd/.env`）。
+灯塔从中心拉取许可复用 gwlinkd 建链后投影的 `identity/light/credential.json`。
+
+`identity/gateway/` 的网关 CA / agent CA / 叶证书由 `gops sys localize`（`scripts/init-gateway.sh`）自动生成；
 其中 CA 私钥不可再生，升级/迁移时需随 `identity/` 一起备份。agent CA 要接入共享灯塔时，由 gwlinkd 拿
 `identity/gateway/public/agent-ca.csr.pem` 向中心签 `agent-ca.center.pem`；网关配置始终指向该文件，写入后新签发的 agent 证书会自动带上中间链（文件缺失时只发 leaf）。
 
@@ -59,8 +67,7 @@ agent 客户端证书 `gateway-agent-client.crt.pem`），之后 `gx run localiz
 
 ```bash
 ./dev/lint.sh
-bash dev/tests/env-example-drift.test.sh
-docker compose --env-file .env.example -f sys/docker-compose.yml --project-directory . config >/dev/null
+bash dev/tests/run-all.sh
 gops sys localize
 ```
 

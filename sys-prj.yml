@@ -2,8 +2,11 @@ test_envs:
   dep_root: ''
   deps: []
 
-# 栈根密钥文件（gops >= 2.9）：gops run start/install/diagnose 从这里取 compose 里的 ${SEC_…}。
-# localize 不读它（首次部署时文件由 init-stack.sh 生成）。
+# 宿主 bind 挂载权限（`gops sys perms`，gops >= 2.7）：缺省从 compose 派生，无需配置。
+# 密钥文件：`gops sec list|get|run` 从这里定位。
+#   .wist/sec-value.yml（不入库、不进包）
+#     admin_token: "..."                  # → SEC_ADMIN_TOKEN（网关/灯塔共用）
+#     SEC_WIST_LIGHT_PG_PASSWORD: "..."   # → compose 的 PG 口令
 secrets:
   file: .wist/sec-value.yml
   format: yaml
@@ -13,31 +16,41 @@ secrets:
       - SEC_WIST_LIGHT_PG_PASSWORD
     localize: []
 
-# `gops sys package` 打包时排除的路径（相对系统根）。不变式 pkg_exclude ⊆ protect。
-pkg_exclude:
+# `gops sys package` 打包时排除的路径（glob，相对系统根）。不变式 ignore ⊆ protect。
+ignore:
+  # 栈根现场密钥文件。
   - .wist
-  - .env
-  - values
-  - sys/merged_vars.yml
+  # 开发态资源：本地二进制 + dev 运行态（含 store / 日志 / 渲染物）。
+  - dev/bin
+  - dev/configs
+  # 发布态资源：渲染物（*.toml / nginx.conf / *.value.json）+ 运行态（store / logs）。
   - configs
-  - identity
-  - data
 
-# 现场态：升级/重建时不覆盖、也不删（gops prj upgrade 的代码快照也按这几条排除）。
+# 现场态：升级/重建时不覆盖、也不删的路径。
 protect:
   - .env
-  - configs
+  - dev/bin
+  - dev/configs
   - .wist
-  - sys/merged_vars.yml
-  - values
-  - data
+  - configs
 
-# 对外契约：不可重建的现场事实（自动纳入保护与备份，不重复写入 backup）。
+# 对外契约：**不可重建的现场事实** —— 本栈定为整个站点身份（自足）。
+#   identity/gateway/ —— 网关 CA / agent CA / admin TLS / wist-gateway-pub.toml；
+#   identity/web/     —— 前端站点证书；
+#   identity/light/   —— 灯塔服务端叶（网关 CA 签）与投影：server-ca / 中心信任锚 /
+#                       gateway 节点身份 / 中心 CA-G 根（由 scripts/init-light-identity.sh 幂等生成/投影）；
+#   identity/gwlinkd/ —— gwlinkd 节点身份（credential.json）、中心信任锚与现场态声明/值。
+# 含私钥，`contract export` 归档是密件，落点与整站备份同等级。
 contract:
   - identity
 
-# 备份选取：丢了要人工重来 / 换锚的东西。
+# 备份选取（`contract` 自动纳入备份，这里不重复列）：
 backup:
-  - configs
+  - configs/gateway/wist-gateway.toml
+  - configs/gateway/wist-gateway.value.json
+  - configs/gateway/state/wist-gateway-store.json
+  - configs/gwlinkd/gwlinkd.toml
+  - configs/gwlinkd/gwlinkd.value.json
+  - configs/light
+  - configs/web
   - .wist
-  - data

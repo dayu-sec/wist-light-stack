@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 备料 wist-light-ctrl 配置的渲染值（gx.tpl 的输入）—— 由 `gx run localize` 调用。
 #
-# 用法：sys/scripts/init-light-config.sh
-# 产出（幂等；内容不变就不碰 mtime）：configs/ctrl/wist-light-ctrl.value.json
+# 用法：scripts/init-light-config.sh
+# 产出（幂等；内容不变就不碰 mtime）：configs/light/wist-light-ctrl.value.json
 #
 # 值从栈根 `.env`（gops sys localize 生成，现场覆盖来自 values/）读；
 # 显式环境变量优先（gops 会把合并值注入流程环境）。
@@ -11,13 +11,13 @@ set -euo pipefail
 trap 'echo "$0 失败：第 ${LINENO} 行（退出码 $?）" >&2' ERR
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STACK_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+STACK_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # shellcheck source=lib/env-defaults.sh
 . "${SCRIPT_DIR}/lib/env-defaults.sh"
 load_env_defaults "${STACK_ROOT}"
 
-CONFIG_DIR="${STACK_ROOT}/configs/ctrl"
+CONFIG_DIR="${STACK_ROOT}/configs/light"
 VALUE_FILE="${CONFIG_DIR}/wist-light-ctrl.value.json"
 IDENTITY_DIR="${STACK_ROOT}/identity/light"
 
@@ -37,7 +37,27 @@ LIGHTHOUSE_ID="$(text_like LIGHTHOUSE_ID "${LIGHTHOUSE_ID:-}")"
 PUBLIC_BASE_URL="$(text_like PUBLIC_BASE_URL "${PUBLIC_BASE_URL:-}")"
 PG_USER="$(text_like WIST_LIGHT_PG_USER "${WIST_LIGHT_PG_USER:-}")"
 PG_DB="$(text_like WIST_LIGHT_PG_DB "${WIST_LIGHT_PG_DB:-}")"
-CENTER_ENDPOINT="$(text_like LIGHT_CENTER_ENDPOINT "${LIGHT_CENTER_ENDPOINT:-}")"
+
+# 中心地址：与 gateway-stack 同一口径 —— 优先取 gwlinkd 现场态（链接上级页 / `.env`），
+# `LIGHT_CENTER_ENDPOINT` 仅作向后兼容的兜底。
+GWLINKD_DIR="${STACK_ROOT}/identity/gwlinkd"
+site_state_value() { # $1=<identity/gwlinkd/.env 的键>
+  local key="$1" file="${GWLINKD_DIR}/.env"
+  [ -f "${file}" ] || return 0
+  awk -F= -v k="${key}" '
+    /^[[:space:]]*#/ || !/=/ { next }
+    $1 == k {
+      v = substr($0, index($0, "=") + 1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+      gsub(/^["\047]|["\047]$/, "", v)
+      print v
+      exit
+    }
+  ' "${file}"
+}
+CENTER_ENDPOINT_RAW="$(site_state_value GWLINKD_CENTER_ENDPOINT)"
+[ -n "${CENTER_ENDPOINT_RAW}" ] || CENTER_ENDPOINT_RAW="${LIGHT_CENTER_ENDPOINT:-}"
+CENTER_ENDPOINT="$(text_like LIGHT_CENTER_ENDPOINT "${CENTER_ENDPOINT_RAW}")"
 
 [ -n "${VANTAGE_ID}" ] || die "VANTAGE_ID 为空：先跑 \`gops sys localize\`（它生成栈根 .env），或看 \`values/<系统>/sys_value.yml\`"
 [ -n "${PG_USER}" ] || die "WIST_LIGHT_PG_USER 为空：先跑 \`gops sys localize\`"

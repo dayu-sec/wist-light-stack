@@ -19,7 +19,7 @@
 #   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/tls-san.sh"
 #   wist_san_covers_domain <证书> <域名>    # 0=覆盖  1=不覆盖  2=读不出
 #   wist_san_dns <证书>                     # 一行一个 DNS 名
-#   wist_san_ips <证书>                     # 一行一个 IP SAN
+#   wist_san_ips <证书>                     # 一行一个 IP 型 SAN
 #   wist_openssl_desc                       # 当前解析到的 openssl（告警里带上，便于反查）
 #
 # ⚠ `set -e` 下不要把返回 1/2 的调用写成裸语句，用 `if` / `||` 接住。
@@ -41,19 +41,6 @@ wist_san_dns() { # $1=证书路径
     inseg && /^[[:space:]]*(X509v3|Signature Algorithm|Subject:|Issuer:|Authority Key|Subject Key)/ { inseg = 0 }
     inseg { print }
   ' | tr ',' '\n' | sed -n 's/^[[:space:]]*DNS:[[:space:]]*//p' | sed 's/[[:space:]]*$//'
-}
-
-# 证书里的 IP 型 SAN，一行一个（同样只用 `-text` 解析，兼容 LibreSSL）。
-wist_san_ips() { # $1=证书路径
-  local text
-  if ! text="$(openssl x509 -in "$1" -noout -text 2>/dev/null)"; then
-    return 1
-  fi
-  printf '%s\n' "${text}" | awk '
-    /Subject Alternative Name/ { inseg = 1; next }
-    inseg && /^[[:space:]]*(X509v3|Signature Algorithm|Subject:|Issuer:|Authority Key|Subject Key)/ { inseg = 0 }
-    inseg { print }
-  ' | tr ',' '\n' | sed -n 's/^[[:space:]]*IP Address:[[:space:]]*//p' | sed 's/[[:space:]]*$//'
 }
 
 # 「SAN 条目是否覆盖域名」：**精确**相等，或 `*.a.b` 只覆盖一层
@@ -101,6 +88,20 @@ wist_san_covers_domain() { # $1=证书路径  $2=域名
     fi
   done <<<"${entries}"
   return 1
+}
+
+# 证书里的 IP 型 SAN，一行一个（`IP Address:` 后的第一个空白前的内容）。
+# 读不出时返回非 0。与 `wist_san_dns` 同一套 `-text` 解析（LibreSSL 兼容）。
+wist_san_ips() { # $1=证书路径
+  local text
+  if ! text="$(openssl x509 -in "$1" -noout -text 2>/dev/null)"; then
+    return 1
+  fi
+  printf '%s\n' "${text}" | awk '
+    /Subject Alternative Name/ { inseg = 1; next }
+    inseg && /^[[:space:]]*(X509v3|Signature Algorithm|Subject:|Issuer:|Authority Key|Subject Key)/ { inseg = 0 }
+    inseg { print }
+  ' | tr ',' '\n' | sed -n 's/^[[:space:]]*IP Address:[[:space:]]*//p' | awk '{print $1}'
 }
 
 # 当前 PATH 解析到的 openssl 是哪一份（失败现场最难反查的就是这个差异）。

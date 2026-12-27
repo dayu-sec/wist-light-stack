@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [Unreleased]
+
+- 结构对齐 `wist-gateway-stack`：复制其 gwlinkd 接入链路（链接上级 / enroll / 续期 / unlink）、
+  compose 与脚本布局；移除数据平台（wparse / harvest / victoria-metrics）及对应配置、脚本、测试。
+- 运维控制台（wist-gateway-web 灯塔独立模式）仍通过 nginx `console-config.js` 只开
+  `["lighthouse", "node"]`，禁止 agentd 页面。
+- 新增 `scripts/init-light-identity.sh`：用本栈网关 CA 签灯塔服务端叶、投影 gwlinkd 身份与中心信任锚，
+  缺失时用 gateway 节点 mTLS 身份自动拉取中心 CA-G 根；`scripts/lib/tls-san.sh` 补 `wist_san_ips`。
+- `sys/sys_model.yml` / `compat.json` / `version.txt` 修正为 `wist-light-stack`；CI 去除 stackcheck 与数据面检查。
+
 ## [0.2.0-alpha] - 2026-12-27
 
 - 新增管理面网关 `wist-gateway`（`v0.99.0-alpha`）服务：节点管理 / 节点配置 / 链接上级 / 制品管理 API；

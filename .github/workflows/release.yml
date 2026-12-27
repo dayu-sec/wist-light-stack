@@ -1,0 +1,169 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts-test:
+    name: Test stack scripts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run shell regression tests
+        run: |
+          set -eu
+          fail=0
+          for t in dev/tests/*.test.sh; do
+            echo "::group::${t}"
+            if bash "${t}"; then echo "PASS ${t}"; else echo "::error file=${t}::${t} 失败"; fail=1; fi
+            echo "::endgroup::"
+          done
+          exit "${fail}"
+
+  shellcheck:
+    name: Shellcheck scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ensure shellcheck
+        run: command -v shellcheck >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y shellcheck)
+      - run: ./dev/lint.sh
+
+  package:
+    name: Package deployment bundle
+    needs: [scripts-test, shellcheck]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build tarball
+        run: |
+          set -eu
+          bundle="wist-light-stack-${GITHUB_REF_NAME}"
+          # 注意：**不要**加 --prefix —— gops 解包时会自建同名目录（~/ds-package/<包名>/），
+          # 包内再套一层会导致 prj import 找不到 sys/sys_model.yml。
+          # 变量文件 sys/merged_vars.yml 由仓库带上，不必在 CI 里现算。
+          git archive \
+            --format=tar \
+            HEAD -- . ':(exclude).github' > "${bundle}.tar"
+          gzip -9 "${bundle}.tar"
+          echo "包内关键文件："
+          tar -tzf "${bundle}.tar.gz" | grep -E "sys/.*vars\.yml|sys/sys_model\.yml|sys/docker-compose\.yml"
+          # 升级兼容声明（根目录）：`git archive` 只收入库文件，所以仓根的 compat.json 必须提交才会进包。
+          tar -tzf "${bundle}.tar.gz" | grep -E '^compat\.json$' || { echo "::error::包内缺 compat.json（是否忘了提交？）"; exit 1; }
+          ls -lh "${bundle}.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wist-light-stack
+          path: wist-light-stack-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wist-light-stack
+          path: artifacts
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*.tar.gz
+
+  upload-cos:
+    name: Upload artifacts to Tencent COS
+    needs: [release]
+    runs-on: ubuntu-24.04
+    if: ${{ vars.COS_BUCKET != '' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: pkg
+          merge-multiple: true
+
+      - name: Install coscli
+        run: |
+          set -eu
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/coscli" \
+            https://github.com/tencentyun/coscli/releases/download/v1.0.9/coscli-v1.0.9-linux-amd64
+          chmod +x "$HOME/.local/bin/coscli"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/coscli" --version
+
+      - name: Upload to COS
+        env:
+          COS_BUCKET: ${{ vars.COS_BUCKET }}
+          COS_REGION: ${{ vars.COS_REGION }}
+          COS_PREFIX: ${{ vars.COS_PREFIX }}
+          COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
+          COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
+          COS_SESSION_TOKEN: ${{ secrets.COS_SESSION_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          secret_id="$(printf '%s' "${COS_SECRET_ID}" | tr -d '[:space:]')"
+          secret_key="$(printf '%s' "${COS_SECRET_KEY}" | tr -d '[:space:]')"
+          session_token="$(printf '%s' "${COS_SESSION_TOKEN}" | tr -d '[:space:]')"
+          cat > "$HOME/.cos.yaml" <<EOF
+          cos:
+            base:
+              protocol: https
+              disableencryption: "true"
+              secretid: "${secret_id}"
+              secretkey: "${secret_key}"
+              sessiontoken: "${session_token}"
+            buckets:
+              - name: "${COS_BUCKET}"
+                alias: "${COS_BUCKET}"
+                region: "${COS_REGION}"
+                endpoint: "cos.${COS_REGION}.myqcloud.com"
+          EOF
+          prefix="${COS_PREFIX:-${GITHUB_REPOSITORY##*/}}"
+          prefix="${prefix%/}"
+          cfg="$HOME/.cos.yaml"
+          out="$PWD/coscli_output"
+          rm -rf "${out}"
+          dump_err() {
+            echo "::error::$1"
+            if [ -d "${out}" ]; then
+              find "${out}" -type f -exec sh -c 'echo "--- $1"; cat "$1"' _ {} \;
+              detail="$(find "${out}" -type f -exec cat {} \; | tr '\n' ' ' | sed -e 's/%/%25/g' | cut -c1-1500)"
+              echo "::error title=coscli 明细::$1 —— ${detail}"
+            fi
+            exit 1
+          }
+          shopt -s nullglob
+          files=(pkg/*)
+          [ ${#files[@]} -gt 0 ] || { echo "::error::pkg/ 下没有制品可上传"; exit 1; }
+          for f in "${files[@]}"; do
+            [ -f "${f}" ] || continue
+            name="$(basename "${f}")"
+            sha="$(sha256sum "${f}" | cut -d' ' -f1)"
+            [ -n "${sha}" ] || { echo "::error::无法计算 ${name} 的 sha256" >&2; exit 1; }
+            meta="x-cos-meta-artifact-sha256:${sha}"
+            coscli cp "${f}" "cos://${COS_BUCKET}/${prefix}/${TAG}/${name}" -c "${cfg}" --meta "${meta}" \
+              || dump_err "上传 ${name} 失败（${TAG}）"
+            coscli cp "${f}" "cos://${COS_BUCKET}/${prefix}/latest/${name}" -c "${cfg}" --meta "${meta}" \
+              || dump_err "上传 ${name} 失败（latest）"
+            echo "已上传 ${name}  sha256=${sha}"
+          done
+          echo "COS 上传完成。"
+          coscli ls "cos://${COS_BUCKET}/${prefix}/" -c "${cfg}" \
+            || echo "::warning::COS 列表失败（可能缺 cos:GetBucket 权限）；上传本身已成功。"

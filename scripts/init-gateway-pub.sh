@@ -7,7 +7,7 @@
 # `tenant_id` / `environment_id` 按缺补齐，已存在的现场值一律保留；内容没变就不碰文件。
 #
 # 用法：
-#   sys/scripts/init-gateway-pub.sh [目标目录] [public_base_url]
+#   scripts/init-gateway-pub.sh [目标目录] [public_base_url]
 #   默认目录 identity/gateway/public。
 set -euo pipefail
 

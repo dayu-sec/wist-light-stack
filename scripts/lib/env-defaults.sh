@@ -3,7 +3,7 @@
 #
 # 为什么需要它：`gops run start` / `gx run localize` 都**不会**把 `.env` 导出给子进程。
 # `gx run localize` 由 `gops sys localize` 拉起时，合并后的系统变量已经以**环境变量**注入
-# （那是最全的一份）；但人工跑 `gx run localize` / `bash sys/scripts/init-stack.sh` 时没有 ——
+# （那是最全的一份）；但人工跑 `gx run localize` / `bash scripts/init-stack.sh` 时没有 ——
 # 不读 `.env` 就会回落脚本里的兜底值（症状：证书签给 localhost、渲染出 127.0.0.1）。
 #
 # 不 `source` 而逐行解析：避免 `.env` 里的内容被当成 shell 执行。

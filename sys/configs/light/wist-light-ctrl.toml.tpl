@@ -1,7 +1,7 @@
 # wist-light-ctrl 配置模板（handlebars，由 `gops sys localize` 的 `gx run localize` 渲染）。
-# src: `sys/configs/ctrl/wist-light-ctrl.toml.tpl`
-# dst: `configs/ctrl/wist-light-ctrl.toml`（compose 挂到 /etc/wist-light/wist-light-ctrl.toml）
-# 渲染值：`configs/ctrl/wist-light-ctrl.value.json`（由 sys/scripts/init-light-config.sh 生成）
+# src: `sys/configs/light/wist-light-ctrl.toml.tpl`
+# dst: `configs/light/wist-light-ctrl.toml`（compose 挂到 /etc/wist-light/wist-light-ctrl.toml）
+# 渲染值：`configs/light/wist-light-ctrl.value.json`（由 scripts/init-light-config.sh 生成）
 #
 # 部署值写成占位符；现场在 `values/<系统>/sys_value.yml` 覆盖。
 # 密钥写 SEC_ 占位（不渲染、不落盘），由 ctrl 启动时从 `.wist/sec-value.yml` 展开。
@@ -45,8 +45,8 @@ database_url = "postgres://{{pg_user}}:${SEC_WIST_LIGHT_PG_PASSWORD}@pg:5432/{{p
 retention_after_expiry_secs = 300
 
 {{#if center_enabled}}
-# 向中心拉取测试许可（复用 gateway 节点 mTLS 身份）。
-# 身份材料由现场放到栈根 identity/light/：
+# 向中心拉取测试许可（复用 gateway 节点 mTLS 身份；由 gwlinkd 建链/续期后投影）。
+# 身份材料在栈根 identity/light/：
 #   credential.json 或 center-client.crt/key.pem   gateway 节点客户端证书（CA-G 签）
 #   control-center.pem                              中心服务端信任锚（可选）
 [center]
@@ -69,7 +69,7 @@ public_ca_path = "/etc/wist-light-identity/server-ca.pem"
 {{/if}}
 
 {{#if identity_enabled}}
-# agent mTLS 身份材料由现场放到栈根 identity/light/：
+# agent mTLS 身份材料在栈根 identity/light/：
 #   server.crt.pem / server.key.pem        本服务服务器证书与私钥
 #   gateway-client-ca.pem                  中心 CA-G 根证书（共享灯塔只信这一把）
 # 挂到独立路径 /etc/wist-light-identity（不能嵌在只读的 /etc/wist-light 下）。

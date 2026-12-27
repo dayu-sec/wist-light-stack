@@ -1,0 +1,2 @@
+# `git archive` 的属性：发布包（tag 触发的 release workflow 用 `git archive` 打包）
+# 只收发布内容。开发态 / 联调态即使入库，也不进交付包。

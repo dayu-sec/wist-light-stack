@@ -7,19 +7,43 @@ mod operators {
   // `gops sys localize` 写完栈根 `.env` 之后执行 `gx run localize`。
   //
   // 顺序即语义：
-  //   ① 备料渲染值（脚本写 JSON，不在 GXL 里 printf：dash 不认反斜杠转义）；
-  //   ② 渲染 ctrl 配置与 web 站点配置（gateway-web 灯塔独立模式；只开灯塔 + 节点菜单）；
-  //   ③ 运行态备料（目录 / 密钥文件，幂等）；
-  //   ④ 备料 gateway 身份与渲染值（网关 CA / agent CA / 叶证书 / pub.toml / value.json）；
-  //   ⑤ 渲染 gateway 运行配置；
-  //   ⑥ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
+  //   ① 运行态备料（目录 / 密钥文件，幂等）；
+  //   ② 备料 gateway 身份与渲染值（网关 CA / agent CA / 叶证书 / pub.toml / value.json）；
+  //   ③ 备料 gwlinkd 配置（与 gateway-stack 同一套接入链路：链接上级 / enroll / 续期）；
+  //   ④ 备料灯塔 mTLS 身份（网关 CA 签 server.crt/key、投影 gwlinkd 身份与中心信任锚、
+  //      缺失时自动取中心 CA-G 根）；
+  //   ⑤ 备料 ctrl 渲染值（在 ②④ 之后：文件齐了才渲染 [identity] / center_public_ca）；
+  //   ⑥ 渲染 ctrl / web / gateway / gwlinkd 配置；
+  //   ⑦ 宿主 bind 属主对齐（必须在 `gops run start` 之前）。
   flow localize {
-    gx.cmd ( "./sys/scripts/init-light-config.sh" );
+    gx.cmd ( "./scripts/init-stack.sh" );
+
+    gx.cmd ( "./scripts/init-gateway.sh" );
+
+    gx.cmd ( "./scripts/init-gwlinkd.sh" );
 
     gx.tpl (
-      tpl  : "./sys/configs/ctrl/wist-light-ctrl.toml.tpl",
-      dst  : "./configs/ctrl/wist-light-ctrl.toml",
-      file : "./configs/ctrl/wist-light-ctrl.value.json"
+      tpl  : "./sys/configs/gwlinkd/gwlinkd-pub.toml.tpl",
+      dst  : "./identity/gwlinkd/gwlinkd-pub.toml",
+      data : "{}"
+    );
+
+    gx.cmd ( "./scripts/init-gwlinkd-pub.sh identity/gwlinkd" );
+
+    gx.tpl (
+      tpl  : "./sys/configs/gwlinkd/gwlinkd.toml.tpl",
+      dst  : "./configs/gwlinkd/gwlinkd.toml",
+      file : "./configs/gwlinkd/gwlinkd.value.json"
+    );
+
+    gx.cmd ( "./scripts/init-light-identity.sh" );
+
+    gx.cmd ( "./scripts/init-light-config.sh" );
+
+    gx.tpl (
+      tpl  : "./sys/configs/light/wist-light-ctrl.toml.tpl",
+      dst  : "./configs/light/wist-light-ctrl.toml",
+      file : "./configs/light/wist-light-ctrl.value.json"
     );
 
     gx.tpl (
@@ -27,10 +51,6 @@ mod operators {
       dst  : "./configs/web/nginx.conf",
       data : "{}"
     );
-
-    gx.cmd ( "./sys/scripts/init-stack.sh" );
-
-    gx.cmd ( "./sys/scripts/init-gateway.sh" );
 
     gx.tpl (
       tpl  : "./sys/configs/gateway/wist-gateway.toml.tpl",

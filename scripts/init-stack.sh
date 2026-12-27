@@ -7,7 +7,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STACK_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+STACK_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 note() { echo "  $*"; }
 
@@ -31,16 +31,17 @@ align_ro_perms() {
 
 # 1) 运行态目录（栈根）
 mkdir -p \
-  "${STACK_ROOT}/configs/ctrl" \
+  "${STACK_ROOT}/configs/light" \
   "${STACK_ROOT}/configs/web" \
   "${STACK_ROOT}/configs/gateway/state" \
+  "${STACK_ROOT}/configs/gwlinkd/state" \
   "${STACK_ROOT}/identity/light" \
   "${STACK_ROOT}/identity/gateway/public" \
   "${STACK_ROOT}/identity/gateway/private" \
-  "${STACK_ROOT}/.wist" \
-  "${STACK_ROOT}/data/ctrl"
-chmod 0777 "${STACK_ROOT}/data/ctrl" "${STACK_ROOT}/configs/gateway/state"
-note "runtime dirs: ${STACK_ROOT}/configs, ${STACK_ROOT}/.wist, ${STACK_ROOT}/data"
+  "${STACK_ROOT}/identity/gwlinkd" \
+  "${STACK_ROOT}/.wist"
+chmod 0777 "${STACK_ROOT}/configs/gateway/state"
+note "runtime dirs: ${STACK_ROOT}/configs, ${STACK_ROOT}/.wist"
 
 # 2) 密钥文件：sys-prj.yml 声明了 secrets.file，缺文件 gops run start 直接拒启。
 SEC_FILE="${STACK_ROOT}/.wist/sec-value.yml"

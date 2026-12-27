@@ -1,0 +1,69 @@
+name: Scripts
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - "dev/**"
+      - "sys/**"
+      - ".github/workflows/scripts.yml"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "dev/**"
+      - "sys/**"
+      - ".github/workflows/scripts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ensure shellcheck
+        run: command -v shellcheck >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y shellcheck)
+      - run: ./dev/lint.sh
+
+  compose-perms:
+    name: Bind identity contract
+    runs-on: ubuntu-24.04
+    env:
+      GOPS_REF: alpha
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build gops (${{ env.GOPS_REF }})
+        run: |
+          set -eu
+          git clone --depth 1 --branch "${GOPS_REF}" \
+            https://github.com/galaxio-labs/galaxy-ops /tmp/gops-src
+          cargo build --release --locked \
+            --manifest-path /tmp/gops-src/Cargo.toml --bin gops
+          echo "/tmp/gops-src/target/release" >> "${GITHUB_PATH}"
+      - name: Render .env (offline)
+        run: gops sys localize --no-flow --only --no-perms-check
+      - name: Validate bind identity contract
+        run: ./dev/check-compose-perms.sh
+
+  shell-tests:
+    name: Shell regression (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run dev/tests
+        run: |
+          set -eu
+          fail=0
+          for t in dev/tests/*.test.sh; do
+            echo "::group::${t}"
+            if bash "${t}"; then echo "PASS ${t}"; else echo "::error file=${t}::${t} 失败"; fail=1; fi
+            echo "::endgroup::"
+          done
+          exit "${fail}"
