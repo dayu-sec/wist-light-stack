@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.4.6-alpha] - 2026-12-28
+
+### 跟版
+
+- `WEB_TAG` `v0.80.0-alpha` → **`v0.80.1-alpha`**：调查证据表把 `side_effect=tcp_handshake_only`
+  展示为「探测方式：仅 TCP 连接尝试（成功则握手即关，不发送应用层数据）」。
+
 ## [0.4.5-alpha] - 2026-12-28
 
 ### 修复
