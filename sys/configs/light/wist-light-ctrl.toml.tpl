@@ -42,6 +42,8 @@ concurrency = 16
 connect_timeout_ms = 500
 max_ports_per_address = 64
 interval_seconds = 300
+# 向中心周期同步客户外部地址清单的间隔（秒）。
+sync_interval_seconds = 60
 
 # 每租户 / 每 agent 限流与配额（0 = 不限制）。
 [limits]
