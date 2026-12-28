@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [0.4.7-alpha] - 2026-12-28
+
+### 新增
+
+- `wist-light-ctrl` 配置模板新增 `[external_scan]` 默认段（互联网灯塔接收中心下发的客户外部
+  地址并做开放端口扫描）；是否扫描由中心许可的 `port_scan_enabled` 决定。
+
+### 跟版
+
+- `LIGHT_TAG` `v0.5.1-alpha` → **`v0.7.0-alpha`**：接收客户外部地址并扫描开放端口（P2）；
+  claim 对 `external_targets[]` 做 TCP 握手实测并回填 `results[]` 与时间窗（P3）。
+- `WEB_TAG` `v0.80.1-alpha` → **`v0.82.0-alpha`**：调查证据表支持外部地址可达性展示。
+
 ## [0.4.6-alpha] - 2026-12-28
 
 ### 跟版
