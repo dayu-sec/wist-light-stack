@@ -34,6 +34,15 @@ default_task_ttl_secs = 120
 max_task_ttl_secs = 900
 max_targets_per_task = 256
 
+# 客户外部地址开放端口扫描（P2）：互联网灯塔接收中心下发的 external_addresses。
+# 无 enabled 开关——是否扫描由中心许可的 external_target_policy.port_scan_enabled 决定。
+[external_scan]
+profile = "common"
+concurrency = 16
+connect_timeout_ms = 500
+max_ports_per_address = 64
+interval_seconds = 300
+
 # 每租户 / 每 agent 限流与配额（0 = 不限制）。
 [limits]
 register_per_tenant_per_minute = 60
