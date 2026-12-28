@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.4.8-alpha] - 2026-12-28
+
+### 新增
+
+- `wist-light-ctrl` 配置模板新增 `[external_scan].sync_interval_seconds`（默认 60s）：
+  互联网灯塔周期同步客户外部地址清单并在后台扫描，claim 不再同步冷扫描。
+
+### 跟版
+
+- `LIGHT_TAG` `v0.7.0-alpha` → **`v0.8.0-alpha`**：周期同步客户外部地址、全量替换注册表、
+  后台扫描与 `pending` 状态返回（修复外部地址冷扫描拖过 agentd 15s 认领超时）。
+
 ## [0.4.7-alpha] - 2026-12-28
 
 ### 新增
