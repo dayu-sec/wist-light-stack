@@ -4,7 +4,7 @@ system:
 - name: LIGHT_TAG
   value: v0.8.2-alpha
 - name: WEB_TAG
-  value: v0.82.2-alpha
+  value: v0.82.3-alpha
 - name: GATEWAY_TAG
   value: v0.100.0-alpha
 - name: PG_REGISTRY
