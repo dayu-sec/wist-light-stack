@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.4.11-alpha] - 2026-12-29
+
+### 跟版
+
+- `LIGHT_TAG` `v0.8.1-alpha` → **`v0.8.2-alpha`**：外部探测按目标派生 TTL/DSCP 信标并回传
+  `source_ip` / `probe_marker`。
+- `WEB_TAG` `v0.82.1-alpha` → **`v0.82.2-alpha`**：调查证据表展示外部归属 `not_exposed`、
+  `inbound_match` / `marker_hops` / `dscp_cleared`。
+
 ## [0.4.10-alpha] - 2026-12-29
 
 ### 跟版
