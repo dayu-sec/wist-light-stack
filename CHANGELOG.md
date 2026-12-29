@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.4.10-alpha] - 2026-12-29
+
+### 跟版
+
+- `WEB_TAG` `v0.82.0-alpha` → **`v0.82.1-alpha`**：调查证据表补充「入站 SYN 归属」
+  （`inbound_ambiguous`）标签与取值翻译。
+
 ## [0.4.9-alpha] - 2026-12-28
 
 ### 跟版
