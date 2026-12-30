@@ -6,7 +6,7 @@ system:
 - name: WEB_TAG
   value: v0.82.5-alpha
 - name: GATEWAY_TAG
-  value: v0.101.1-alpha
+  value: v0.101.2-alpha
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG
