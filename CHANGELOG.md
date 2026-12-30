@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.4.13-alpha] - 2026-12-30
+
+### 跟版
+
+- `WEB_TAG` `v0.82.3-alpha` → **`v0.82.5-alpha`**：新增「客户端证书」页（到期时间、剩余天数，
+  单台 / 全部「更新证书」）与机队面板「更新客户端证书」入口。
+- `GATEWAY_TAG` `v0.100.0-alpha` → **`v0.101.1-alpha`**：新增批量强制续期客户端证书接口
+  `POST /api/v1/admin/agents/credentials:refresh`，供「更新证书」调用。
+
 ## [0.4.12-alpha] - 2026-12-29
 
 ### 跟版
