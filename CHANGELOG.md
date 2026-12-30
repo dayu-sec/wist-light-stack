@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.4.15-alpha] - 2026-12-30
+
+### 跟版
+
+- `GATEWAY_TAG` `v0.101.2-alpha` → **`v0.102.0-alpha`**：日志采集恢复配置即授权；
+  自定义文件指标对齐正式采集面 `ApplicationMetrics`；修复批量安装码多机注册撞号
+  （`duplicate_agent_registration`）。
+- `WEB_TAG` `v0.82.5-alpha` → **`v0.82.6-alpha`**：指标采集页对齐 `ApplicationMetrics`
+  并增加常用应用模板（WarpParse monitor / 含租户网关 / 通用 JSONL）。
+
+### 升级注意
+
+- 应用指标采集依赖知识库 ≥ 1.1.0（`catalog_version` 47，含 `ApplicationMetrics` 采集面）。
+
 ## [0.4.14-alpha] - 2026-12-30
 
 ### 跟版
