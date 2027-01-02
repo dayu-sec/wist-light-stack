@@ -11,9 +11,9 @@ system:
   - name: LIGHT_TAG
     value: v0.8.2-alpha
   - name: WEB_TAG
-    value: v0.82.6-alpha
+    value: v0.83.0-alpha
   - name: GATEWAY_TAG
-    value: v0.102.0-alpha
+    value: v0.106.0-alpha
 
   - name: PG_REGISTRY
     value: docker.io/library
